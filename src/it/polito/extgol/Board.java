@@ -353,8 +353,18 @@ public class Board {
      * @return a Map from neighbor count to the List of Cells having that many alive neighbors
      */
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
-        // TODO: group alive cells based on countAliveNeighbors()
-        return null;
+        Map<Integer, List<Cell>> cellsByAliveNeighborCount = new HashMap<>();
+
+        for (Cell aliveCell : gen.getAliveCells()) {
+            int aliveNeighborCount = aliveCell.countAliveNeighbors();
+
+            if (cellsByAliveNeighborCount.get(aliveNeighborCount) == null) {
+                cellsByAliveNeighborCount.put(aliveNeighborCount, new LinkedList<>());
+            }
+            cellsByAliveNeighborCount.get(aliveNeighborCount).add(aliveCell);
+        }
+
+        return cellsByAliveNeighborCount;
     }
 
     /**
