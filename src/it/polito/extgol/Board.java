@@ -288,25 +288,18 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     public Cell getHighestEnergyCell(Generation gen) {
-        // Optional<Cell> maxCell = gen.getAliveCells().stream().max(new Comparator<Cell>() {
+        Cell maxCell = null;
 
-        //     @Override
-        //     public int compare(Cell c1, Cell c2) {
-        //         if (c1.getLifePoints() == c2.getLifePoints()) {
-        //             // Compare by distance to top-left corner:
-        //             if (c1.getCoordinates().getY() == c2.getCoordinates().getY()) {
-        //                 return c1.getCoordinates().getX() - c2.getCoordinates().getX();
-        //             }
-        //             return c1.getCoordinates().getY() - c2.getCoordinates().getY();
-        //         }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Cell currentCell = gen.getBoard().getTile(new Coord(x, y)).getCell();
+                if (currentCell.isAlive() && (maxCell == null || currentCell.getLifePoints() > maxCell.getLifePoints())) {
+                    maxCell = currentCell;
+                }
+            }
+        }
 
-        //         return c1.getLifePoints() - c2.getLifePoints();
-        //     }
-            
-        // });
-
-        // return (maxCell.isPresent()) ? maxCell.get() : null;
-        return null;
+        return maxCell;
     }
 
     /**
@@ -316,7 +309,6 @@ public class Board {
      * @return a Map from lifePoints value to the List of Cells having that energy
      */
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
-        // TODO: build and return grouping of alive cells by lifePoints
         Map<Integer, List<Cell>> cellsByEnergyLevel = new HashMap<>();
 
         for (Cell aliveCell : gen.getAliveCells()) {
