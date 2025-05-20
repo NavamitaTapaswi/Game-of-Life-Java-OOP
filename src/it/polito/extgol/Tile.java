@@ -86,24 +86,6 @@ public class Tile implements Interactable {
     }
 
     /**
-     * Constructs a tile at the given coordinates, with
-     * the given lifePointModifier, and the respective 
-     * cell initialized as not alive
-     * @param x column index (0-based)
-     * @param y row index (0-based)
-     * @param b board that the tile is on
-     * @param g game that the tile is part of
-     * @param lpM lifePointModifier value
-     */
-    public Tile(int x, int y, Board b, Game g, int lpM) {
-        this.tileCoord = new Coord(x,y);
-        this.board = b;
-        this.game = g;
-        this.cell = new Cell(this.tileCoord, this, b, g);
-        this.lifePointModifier = lpM;
-    }
-
-    /**
      * Retrieves the Board to which this tile belongs.
      *
      * @return the parent Board instance
@@ -214,6 +196,10 @@ public class Tile implements Interactable {
      */
     public Integer getLifePointModifier() {
         return this.lifePointModifier;
+    }
+
+    public void setLifePointModifier(int lifePointModifier) {
+        this.lifePointModifier = lifePointModifier;
     }
 
     @Override

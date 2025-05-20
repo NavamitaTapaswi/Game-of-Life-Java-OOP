@@ -3,6 +3,7 @@ package it.polito.extgol;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -259,8 +260,8 @@ public class Board {
      * @return the newly created Interactable tile
      */
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        Tile interactableTile = new Tile(coord.getX(), coord.getY(), board, board.game, lifePointsModifier);
-        board.tiles.put(interactableTile.getCoordinates(), interactableTile);
+        Tile interactableTile = board.getTile(coord);
+        interactableTile.setLifePointModifier(lifePointsModifier);
 
         return interactableTile;
     }
@@ -272,7 +273,10 @@ public class Board {
      * @return the count of alive cells in gen
      */
     public Integer countCells(Generation generation) {
-        // TODO: count and return the number of cells where isAlive == true
+        if (generation != null) {
+            return generation.getAliveCells().size();
+        }
+
         return -1;
     }
 
@@ -284,7 +288,24 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     public Cell getHighestEnergyCell(Generation gen) {
-        // TODO: locate and return the highest-energy cell per the spec
+        // Optional<Cell> maxCell = gen.getAliveCells().stream().max(new Comparator<Cell>() {
+
+        //     @Override
+        //     public int compare(Cell c1, Cell c2) {
+        //         if (c1.getLifePoints() == c2.getLifePoints()) {
+        //             // Compare by distance to top-left corner:
+        //             if (c1.getCoordinates().getY() == c2.getCoordinates().getY()) {
+        //                 return c1.getCoordinates().getX() - c2.getCoordinates().getX();
+        //             }
+        //             return c1.getCoordinates().getY() - c2.getCoordinates().getY();
+        //         }
+
+        //         return c1.getLifePoints() - c2.getLifePoints();
+        //     }
+            
+        // });
+
+        // return (maxCell.isPresent()) ? maxCell.get() : null;
         return null;
     }
 
@@ -296,7 +317,18 @@ public class Board {
      */
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
         // TODO: build and return grouping of alive cells by lifePoints
-        return null;
+        Map<Integer, List<Cell>> cellsByEnergyLevel = new HashMap<>();
+
+        for (Cell aliveCell : gen.getAliveCells()) {
+            int energyLevel = aliveCell.getLifePoints();
+
+            if (cellsByEnergyLevel.get(energyLevel) == null) {
+                cellsByEnergyLevel.put(energyLevel, new LinkedList<>());
+            }
+            cellsByEnergyLevel.get(energyLevel).add(aliveCell);
+        }
+
+        return cellsByEnergyLevel;
     }
 
     /**
