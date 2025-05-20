@@ -381,8 +381,13 @@ public class Board {
      * @return an IntSummaryStatistics with aggregated lifePoints metrics
      */
     public IntSummaryStatistics energyStatistics(Generation gen) {
-        // TODO: collect lifePoints of all alive cells into an IntSummaryStatistics
-        return null;
+        IntSummaryStatistics statistics = gen.getAliveCells()
+                                             .stream()
+                                             .map(Cell::getLifePoints)
+                                             .collect(IntSummaryStatistics::new,
+                                                      IntSummaryStatistics::accept,
+                                                      IntSummaryStatistics::combine);
+        return statistics;
     }
 
     /**
