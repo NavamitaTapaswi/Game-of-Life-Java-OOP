@@ -23,7 +23,7 @@ import jakarta.persistence.Transient;
  * Holds coordinate position, occupying Cell, and link back to its Board.
  */
 @Entity
-public class Tile {
+public class Tile implements Interactable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -64,6 +64,8 @@ public class Tile {
     @Transient
     private Set<Tile> neighbors = new HashSet<Tile>();
 
+    private int lifePointModifier = 0;
+
     /**
      * Default constructor required by JPA.
      */
@@ -81,6 +83,24 @@ public class Tile {
         this.board = b;
         this.game = g;
         this.cell = new Cell(this.tileCoord, this, b, g);
+    }
+
+    /**
+     * Constructs a tile at the given coordinates, with
+     * the given lifePointModifier, and the respective 
+     * cell initialized as not alive
+     * @param x column index (0-based)
+     * @param y row index (0-based)
+     * @param b board that the tile is on
+     * @param g game that the tile is part of
+     * @param lpM lifePointModifier value
+     */
+    public Tile(int x, int y, Board b, Game g, int lpM) {
+        this.tileCoord = new Coord(x,y);
+        this.board = b;
+        this.game = g;
+        this.cell = new Cell(this.tileCoord, this, b, g);
+        this.lifePointModifier = lpM;
     }
 
     /**
@@ -193,8 +213,14 @@ public class Tile {
      * @return the integer modifier to a cell’s lifePoints when evolving
      */
     public Integer getLifePointModifier() {
-        // TODO Auto-generated method stub
-        return 0;
+        return this.lifePointModifier;
+    }
+
+    @Override
+    public void interact(Cell other) {
+        if (other != null) {
+            other.setLifePoints(other.getLifePoints() + this.lifePointModifier);
+        }
     }
 
 }
