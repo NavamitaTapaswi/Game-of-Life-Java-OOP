@@ -7,6 +7,11 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
@@ -342,8 +347,10 @@ public class Board {
      * @return a List of the top n Cells by lifePoints, in descending order
      */
     public List<Cell> topEnergyCells(Generation gen, int n) {
-        // TODO: sort alive cells by lifePoints and return the first n
-        return null;
+        return gen.getAliveCells().stream()
+                           .sorted((c1, c2) -> { return c2.getLifePoints() - c1.getLifePoints(); })
+                           .limit(n)
+                           .collect(Collectors.toList());
     }
 
     /**
