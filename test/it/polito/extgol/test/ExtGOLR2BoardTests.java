@@ -215,6 +215,43 @@ public class ExtGOLR2BoardTests {
     }
 
     @Test
+    public void testR2GetHighestEnergyCellWithEqualValues() {
+        // Test added by Ran Hamdi (student)
+        assumeBranch("R2");
+        Generation.createInitial(game, board,List.of(
+            new Coord(1, 1),
+            new Coord(2, 1),
+            new Coord(1, 2),
+            new Coord(2, 2)
+        ));
+        Board.setInteractableTile(game.getBoard(), new Coord(2,2), 4);
+        Board.setInteractableTile(game.getBoard(), new Coord(2,1), 4);
+        Game result = facade.run(game, 1);
+        Generation next = result.getGenerations().get(1);
+        Cell highest = board.getHighestEnergyCell(next);
+        assertEquals("Highest energy should be at (2,1) but was at "+highest.getCoordinates().getX() +", "+highest.getCoordinates().getY(), new Coord(2,1), highest.getCoordinates());
+    }
+
+    @Test
+    public void testR2GetHighestEnergyCellWithEqualValuesAndDistance() {
+        // Test added by Ran Hamdi (student)
+        assumeBranch("R2");
+        Generation.createInitial(game, board,List.of(
+            new Coord(1, 1),
+            new Coord(2, 1),
+            new Coord(1, 2),
+            new Coord(2, 2)
+        ));
+        Board.setInteractableTile(game.getBoard(), new Coord(1,2), 4);
+        Board.setInteractableTile(game.getBoard(), new Coord(2,1), 4);
+        Game result = facade.run(game, 1);
+        Generation next = result.getGenerations().get(1);
+        Cell highest = board.getHighestEnergyCell(next);
+        // TODO ask what is expected output in this case (same distance)
+        assertEquals("Highest energy should be at (2,1) but was at "+highest.getCoordinates().getX() +", "+highest.getCoordinates().getY(), new Coord(2,1), highest.getCoordinates());
+    }
+
+    @Test
     public void testR2GetCellsByEnergyLevel() {
         assumeBranch("R2");
         Generation.createInitial(game, board, List.of(
