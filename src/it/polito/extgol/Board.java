@@ -312,7 +312,7 @@ public class Board {
         Map<Integer, List<Cell>> cellsByEnergyLevel = new HashMap<>();
 
         for (Cell aliveCell : gen.getAliveCells()) {
-            int energyLevel = aliveCell.getLifePoints();
+            int energyLevel = gen.getEnergyStates().get(aliveCell);
 
             if (cellsByEnergyLevel.get(energyLevel) == null) {
                 cellsByEnergyLevel.put(energyLevel, new LinkedList<>());
