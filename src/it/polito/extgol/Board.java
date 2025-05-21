@@ -346,10 +346,16 @@ public class Board {
      * @return a List of the top n Cells by lifePoints, in descending order
      */
     public List<Cell> topEnergyCells(Generation gen, int n) {
-        return gen.getAliveCells().stream()
-                           .sorted((c1, c2) -> { return c2.getLifePoints() - c1.getLifePoints(); })
-                           .limit(n)
-                           .collect(Collectors.toList());
+        // TODO ask if cells should only be alive cells
+        List<Cell> topEnergyCells = gen.getEnergyStates()
+                                       .entrySet()
+                                       .stream()
+                                       .sorted((e1, e2) -> { return e2.getValue() - e1.getValue(); })
+                                       .map((e) -> { return e.getKey(); })
+                                       .limit(n)
+                                       .collect(Collectors.toList());
+
+        return topEnergyCells;
     }
 
     /**
