@@ -350,6 +350,20 @@ public class Generation {
         this.cellAlivenessStates = cellAlivenessStates;
     }
 
+
+    // --------- STUDENT ADDED METHODS
+
+    public int getCellAliveNeighborsCount(Cell cell) {
+        int count = 0;
+        Tile cellTile = getBoard().getTile(cell.getCoordinates());
+
+        for (Tile t : cellTile.getNeighbors()) {
+            if (t.getCell() != null && getAliveCells().contains(t.getCell()))
+                count++;
+        }
+        return count;
+    }
+
     private void updateCellsState() {
         cellEnergyStates.clear();
         cellMoodStates.clear();

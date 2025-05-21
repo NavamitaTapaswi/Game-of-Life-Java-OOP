@@ -362,7 +362,7 @@ public class Board {
         Map<Integer, List<Cell>> cellsByAliveNeighborCount = new HashMap<>();
 
         for (Cell aliveCell : gen.getAliveCells()) {
-            int aliveNeighborCount = aliveCell.countAliveNeighbors();
+            int aliveNeighborCount = gen.getCellAliveNeighborsCount(aliveCell);
 
             if (cellsByAliveNeighborCount.get(aliveNeighborCount) == null) {
                 cellsByAliveNeighborCount.put(aliveNeighborCount, new LinkedList<>());
@@ -411,4 +411,5 @@ public class Board {
         
         return statistices;
     }
+
 }
