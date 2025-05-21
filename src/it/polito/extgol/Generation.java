@@ -19,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 
 /**
@@ -68,6 +69,12 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
+
+    @Transient  // TODO Check if this is the correct annotation
+    private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
+
+    @Transient  // TODO Check if this is the correct annotation
+    private Map<Cell, CellMood> cellMoodStates = new HashMap<>();
 
     /**
      * Protected no-argument constructor required by JPA.
@@ -131,6 +138,7 @@ public class Generation {
         game.clearGenerations();
         Generation init = new Generation(game, board, 0);
         init.snapCells();
+        init.updateCellsState();
         game.addGeneration(init, 0);
         return init;
     }
@@ -154,6 +162,7 @@ public class Generation {
         Generation init = new Generation(game, board, 0);
         init.setState(aliveCells, true);
         init.snapCells();
+        init.updateCellsState();
         game.addGeneration(init, 0);
         return init;
     }
@@ -171,6 +180,7 @@ public class Generation {
 
         Generation next = new Generation(prev.getGame(), prev.getBoard(), prev.getStep() + 1);
         next.snapCells();
+        next.updateCellsState();
         prev.getGame().addGeneration(next, prev.getStep() + 1);
         return next;
     }
@@ -305,8 +315,7 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        // TODO: create energy states getter
-        return null;
+        return cellEnergyStates;
     }
 
     /**
@@ -328,8 +337,7 @@ public class Generation {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        // TODO: create mood states getter
-        return null;
+        return cellMoodStates;
     }
 
     /**
@@ -340,6 +348,19 @@ public class Generation {
      */
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
+    }
+
+    private void updateCellsState() {
+        cellEnergyStates.clear();
+        cellMoodStates.clear();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell == null) {
+                throw new IllegalStateException("Each tile should hold a cell!");
+            }
+            cellEnergyStates.put(cell, cell.getLifePoints());
+            cellMoodStates.put(cell, cell.getMood());
+        }
     }
 
 }

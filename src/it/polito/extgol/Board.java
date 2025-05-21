@@ -7,11 +7,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.BinaryOperator;
-import java.util.function.Function;
-import java.util.function.Supplier;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
@@ -335,7 +330,11 @@ public class Board {
      * @return a Map from CellType to the count of alive cells of that type
      */
     public Map<CellType, Integer> countCellsByType(Generation gen) {
-        // TODO: query or iterate to count alive cells by CellType
+        // Map<CellType, Integer> counts = gen.getAliveCells().stream()
+        //                                                    .collect(Collectors.groupingBy(
+        //                                                                 Cell::getCellType()), 
+        //                                                                 Collectors.counting()
+        //                                                            );
         return null;
     }
 
@@ -381,12 +380,18 @@ public class Board {
      * @return an IntSummaryStatistics with aggregated lifePoints metrics
      */
     public IntSummaryStatistics energyStatistics(Generation gen) {
-        IntSummaryStatistics statistics = gen.getAliveCells()
-                                             .stream()
-                                             .map(Cell::getLifePoints)
-                                             .collect(IntSummaryStatistics::new,
-                                                      IntSummaryStatistics::accept,
-                                                      IntSummaryStatistics::combine);
+        Set<Cell> aliveCells = gen.getAliveCells();
+        List<Integer> aliveCellsLifePoints = new LinkedList<>();
+        for (Cell cell : aliveCells) {
+            int cellEnergyState = gen.getEnergyStates().get(cell);
+            aliveCellsLifePoints.add(cellEnergyState);
+        }
+
+        IntSummaryStatistics statistics = aliveCellsLifePoints.stream()
+                                                              .collect(IntSummaryStatistics::new,
+                                                                       IntSummaryStatistics::accept,
+                                                                       IntSummaryStatistics::combine);
+
         return statistics;
     }
 
@@ -398,7 +403,12 @@ public class Board {
      * @return a Map from generation step index to its IntSummaryStatistics
      */
     public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        // TODO: iterate generations in range and compute energyStatistics for each
-        return null;
+        Map<Integer, IntSummaryStatistics> statistices = new HashMap<>();
+        for (int i = fromStep; i <= toStep; i++) {
+            IntSummaryStatistics currentGenerationStatistics = this.energyStatistics(this.game.getGenerations().get(i));
+            statistices.put(i, currentGenerationStatistics);
+        }
+        
+        return statistices;
     }
 }
