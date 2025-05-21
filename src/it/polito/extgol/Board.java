@@ -293,7 +293,8 @@ public class Board {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Cell currentCell = gen.getBoard().getTile(new Coord(x, y)).getCell();
-                if (currentCell.isAlive() && (maxCell == null || currentCell.getLifePoints() > maxCell.getLifePoints())) {
+
+                if (currentCell.isAlive() && (maxCell == null || gen.getEnergyStates().get(currentCell) > gen.getEnergyStates().get(maxCell))) {
                     maxCell = currentCell;
                 }
             }
