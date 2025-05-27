@@ -138,7 +138,6 @@ public class Generation {
         game.clearGenerations();
         Generation init = new Generation(game, board, 0);
         init.snapCells();
-        init.updateCellsState();
         game.addGeneration(init, 0);
         return init;
     }
@@ -162,7 +161,6 @@ public class Generation {
         Generation init = new Generation(game, board, 0);
         init.setState(aliveCells, true);
         init.snapCells();
-        init.updateCellsState();
         game.addGeneration(init, 0);
         return init;
     }
@@ -180,7 +178,6 @@ public class Generation {
 
         Generation next = new Generation(prev.getGame(), prev.getBoard(), prev.getStep() + 1);
         next.snapCells();
-        next.updateCellsState();
         prev.getGame().addGeneration(next, prev.getStep() + 1);
         return next;
     }
@@ -207,6 +204,9 @@ public class Generation {
             }
             cellAlivenessStates.put(cell, cell.isAlive());
         }
+
+        updateCellsState();  // Update cell energy and mood states as well while snapping
+
         return Map.copyOf(cellAlivenessStates);
     }
 
