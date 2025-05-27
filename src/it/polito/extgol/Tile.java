@@ -205,7 +205,7 @@ public class Tile implements Interactable {
 
     @Override
     public void interact(Cell other) {
-        if (other != null) {
+        if (other != null && other.isAlive()) {
             other.setLifePoints(other.getLifePoints() + this.lifePointModifier);
         }
     }
