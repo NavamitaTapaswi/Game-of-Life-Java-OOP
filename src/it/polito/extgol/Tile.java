@@ -64,6 +64,7 @@ public class Tile implements Interactable {
     @Transient
     private Set<Tile> neighbors = new HashSet<Tile>();
 
+    @Column(name = "lifepoint_modifier", nullable = false)
     private int lifePointModifier = 0;
 
     /**
