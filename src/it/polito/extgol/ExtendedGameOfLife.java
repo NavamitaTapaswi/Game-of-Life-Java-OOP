@@ -64,7 +64,21 @@ public class ExtendedGameOfLife {
         // Step 3: Apply all computed states simultaneously to avoid intermediate inconsistencies
         for (Map.Entry<Cell, Boolean> e : nextStates.entrySet()) {
             Cell c = e.getKey();
-            c.setAlive(e.getValue());
+            boolean nextIsAlive = e.getValue();
+
+            if (c.isAlive()) {  // Was alive before evolve began (because updating the aliveness occurs after the if statement)
+                if (nextIsAlive) {      // Survival event
+                    c.setLifePoints(c.getLifePoints() + 1);
+                } else {                // death event
+                    c.setLifePoints(c.getLifePoints() - 1);
+                }
+            } else {            // Was dead before evolve began
+                if (nextIsAlive) {      // respawn event
+                    c.setLifePoints(0);
+                }
+            }
+
+            c.setAlive(nextIsAlive);
             c.addGeneration(nextGen);  // register cell with new generation
         }
 
