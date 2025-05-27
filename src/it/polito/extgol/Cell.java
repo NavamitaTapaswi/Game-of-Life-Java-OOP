@@ -70,6 +70,14 @@ public class Cell implements Evolvable, Interactable {
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
 
+    public Tile getTile() {
+        return this.tile;
+    }
+
+    public void setTile(Tile tile) {
+        this.tile = tile;
+    }
+
     /** Default constructor for JPA compliance. */
     public Cell() {
     }
@@ -130,11 +138,10 @@ public class Cell implements Evolvable, Interactable {
         else if (!this.isAlive && aliveNeighbors == 3) {
             willLive = true;
         }
-        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
-        // remains true
-
         return willLive;
-    }
+        
+}
+    
 
     /**
      * Retrieves all tiles adjacent to this cell's tile.
@@ -163,6 +170,7 @@ public class Cell implements Evolvable, Interactable {
                 count++;
         }
         return count;
+
     }
 
     /**
@@ -258,8 +266,7 @@ public class Cell implements Evolvable, Interactable {
      * @return the number of life points the cell currently has
      */
     public int getLifePoints() {
-        // TODO Auto-generated method stub
-        return 0;
+        return this.lifepoints;
     }
 
     /**
@@ -268,7 +275,7 @@ public class Cell implements Evolvable, Interactable {
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        // TODO Auto-generated method stub
+        this.lifepoints = lifePoints;
     }
 
     /**
@@ -281,8 +288,11 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-        // TODO Auto-generated method stub
+    if (otherCell != null) {
+        otherCell.setLifePoints(otherCell.getLifePoints() + 1);
+        }
     }
+
 
     /**
      * Assigns a specific cell type to this cell, influencing its behavior.
@@ -311,5 +321,4 @@ public class Cell implements Evolvable, Interactable {
         // TODO Auto-generated method stub
         return null;
     }
-
 }

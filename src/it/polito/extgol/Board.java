@@ -259,9 +259,18 @@ public class Board {
      * @return the newly created Interactable tile
      */
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        // TODO: implement setting an Interactable tile in the board's tiles map
-        return null;
+    
+    Game game = board.getGame();
+    
+    if (game == null) {
+        throw new IllegalStateException("Non posso ottenere il Game associato alla Board");
     }
+
+    Tile tile = new Tile(coord.getX(), coord.getY(), board, game);
+    tile.setLifePointModifier(lifePointsModifier);
+
+    return tile;
+}
 
     /**
      * Returns the total number of alive cells in the given generation.
@@ -353,4 +362,13 @@ public class Board {
         // TODO: iterate generations in range and compute energyStatistics for each
         return null;
     }
+
+    /**
+     * Retrieves the Game instance associated with this Board.
+     *
+     * @return the Game this board belongs to
+     */
+    public Game getGame() {
+        return game;
+}
 }

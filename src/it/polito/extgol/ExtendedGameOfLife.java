@@ -111,8 +111,38 @@ public class ExtendedGameOfLife {
      * @return          The same Game instance, now containing the extended generation history.
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
-        // TODO: implement for R3
-        return null;
+        Objects.requireNonNull(game, "Game cannot be null");
+        Objects.requireNonNull(eventMap, "Event map cannot be null");
+    
+    // Get current generation count before starting
+    int initialGenerationCount = game.getGenerations().size();
+    
+    for (int step = 0; step < steps; step++) {
+        // Calculate absolute generation number (0-based)
+        int currentAbsoluteGeneration = initialGenerationCount + step;
+        
+        // 1. Check and apply event for current generation
+        if (eventMap.containsKey(currentAbsoluteGeneration)) {
+            EventType event = eventMap.get(currentAbsoluteGeneration);
+            for (Tile tile : game.getBoard().getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell != null) {
+                    try {
+                        game.unrollEvent(event, cell);
+                    } catch (ExtendedGameOfLifeException e) {
+                        System.err.println("Error applying event " + event + 
+                                         " to cell at " + cell.getCoordinates() + 
+                                         ": " + e.getMessage());
+                    }
+                }
+            }
+        }
+        
+        // 2. Advance to next generation
+        game.nextGeneration();
+    }
+    
+    return game;
     }
 
     /**
@@ -188,7 +218,7 @@ public class ExtendedGameOfLife {
      * @return A Map<Integer, EventType> mapping generation steps to associated events.
      */
     public Map<Integer, EventType> loadEvents() {
-        return null;
+        throw new UnsupportedOperationException("Use Game.loadEvents() or GameRepository directly");
     }
 
 

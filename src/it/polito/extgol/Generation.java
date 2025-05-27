@@ -51,7 +51,7 @@ public class Generation {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "board_id", nullable = false)
     private Board board;
-
+    
     /**
      * Persistent map of each Cell to its alive state at this generation.
      * Keys are Cell entities; values are true for alive, false for dead.
@@ -68,6 +68,23 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
+
+    @ElementCollection
+    @CollectionTable(
+    name = "generation_energy_states",
+    joinColumns = @JoinColumn(name = "generation_id"))
+    @MapKeyJoinColumn(name = "cell_id")
+    @Column(name = "energy_value")
+    private Map<Cell, Integer> energyStates;
+
+    @ElementCollection
+    @CollectionTable(
+    name = "generation_mood_states",
+    joinColumns = @JoinColumn(name = "generation_id"))
+
+    @MapKeyJoinColumn(name = "cell_id")
+    @Column(name = "mood")  
+    private Map<Cell, CellMood> moodStates = new HashMap<>();
 
     /**
      * Protected no-argument constructor required by JPA.
@@ -91,6 +108,8 @@ public class Generation {
         this.game = game;
         this.board = board;
         this.step = step;
+        this.energyStates = new HashMap<>();
+        this.moodStates = new HashMap<>();
     }
 
     /**
@@ -189,7 +208,7 @@ public class Generation {
      * @throws ExtendedGameOfLifeException if any Tile does not contain a Cell
      */
     public Map<Cell, Boolean> snapCells() {
-        cellAlivenessStates.clear();
+        cellAlivenessStates.clear();        
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();
             if (cell == null) {
@@ -293,10 +312,36 @@ public class Generation {
      * @return a new Generation representing step 0 with the given cell types alive
      * @throws ExtendedGameOfLifeException if game, board, or cellTypesMap is null
      */
-    public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
-        // TODO: create specialized factory
-        return null;
-    }
+    public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) 
+    throws ExtendedGameOfLifeException {
+    
+    Objects.requireNonNull(game, "Game cannot be null");
+    Objects.requireNonNull(board, "Board cannot be null");
+    Objects.requireNonNull(cellTypesMap, "Cell types map cannot be null");
+
+    
+    Generation gen0 = new Generation(game, board, 0);
+    
+    
+    cellTypesMap.forEach((coord, cellType) -> {
+        Tile tile = board.getTile(coord);
+        if (tile != null) {
+            Cell cell = new Cell();
+            cell.setAlive(true);
+            cell.setLifePoints(1); 
+            cell.setType(cellType); 
+            tile.setCell(cell);
+        }
+    });
+
+    gen0.snapCells();
+    
+    
+    game.getGenerations().clear(); 
+    game.getGenerations().add(gen0);
+    
+    return gen0;
+}
 
     /**
      * Retrieves the current energy (lifePoints) values for all cells in this
@@ -305,8 +350,8 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        // TODO: create energy states getter
-        return null;
+        return energyStates; 
+        
     }
 
     /**
@@ -316,8 +361,7 @@ public class Generation {
      *         = dead)
      */
     public Map<Cell, Boolean> getCellAlivenessStates() {
-        // TODO: create aliveness states getter
-        return null;
+        return Map.copyOf(cellAlivenessStates);
     }
 
     /**
@@ -328,9 +372,13 @@ public class Generation {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        // TODO: create mood states getter
-        return null;
+
+    if (moodStates == null) {
+        throw new UnsupportedOperationException("Mood states not implemented yet");
     }
+    
+    return Map.copyOf(moodStates);
+}
 
     /**
      * Injects the persistent map of cell aliveness states loaded by Hibernate.
@@ -342,4 +390,9 @@ public class Generation {
         this.cellAlivenessStates = cellAlivenessStates;
     }
 
+    public void setEnergyStates(Map<Cell, Integer> energyStates) {
+    this.energyStates = energyStates;
 }
+
+}
+
