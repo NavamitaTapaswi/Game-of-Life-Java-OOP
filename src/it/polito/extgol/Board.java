@@ -364,7 +364,6 @@ public class Board {
      * @return a List of the top n Cells by lifePoints, in descending order
      */
     public List<Cell> topEnergyCells(Generation gen, int n) {
-        // TODO ask if cells should only be alive cells
         List<Cell> topEnergyCells = gen.getEnergyStates()
                                        .entrySet()
                                        .stream()
