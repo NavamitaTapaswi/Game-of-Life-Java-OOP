@@ -20,6 +20,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Transient;
+
 
 /**
  * Entity representing a generation within a Game of Life simulation.
@@ -68,6 +70,11 @@ public class Generation {
     @MapKeyJoinColumn(name = "cell_id")
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
+
+    @Transient
+    private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
+    @Transient
+    private Map<Cell, CellMood> cellMoodStates = new HashMap<>();
 
     /**
      * Protected no-argument constructor required by JPA.
@@ -197,6 +204,9 @@ public class Generation {
             }
             cellAlivenessStates.put(cell, cell.isAlive());
         }
+
+        updateCellsState();
+
         return Map.copyOf(cellAlivenessStates);
     }
 
@@ -294,8 +304,31 @@ public class Generation {
      * @throws ExtendedGameOfLifeException if game, board, or cellTypesMap is null
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
-        // TODO: create specialized factory
-        return null;
+        Objects.requireNonNull(game, "Game cannot be null");
+        Objects.requireNonNull(board, "Board cannot be null");
+        Objects.requireNonNull(cellTypesMap, "cellTypesMap cannot be null");
+
+
+        game.clearGenerations();
+        Generation init = new Generation(game, board, 0);
+
+        for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+            Coord coord = entry.getKey();
+            CellType type = entry.getValue();
+
+            Tile tile = board.getTile(coord);
+            if (tile == null || tile.getCell() == null) {
+                throw new IllegalStateException("Missing tile or cell at coordinate: " + coord);
+            }
+
+            Cell cell = tile.getCell();
+            cell.setType(type);
+            cell.setAlive(true);
+        }
+
+        init.snapCells();
+        game.addGeneration(init, 0);
+        return init;
     }
 
     /**
@@ -306,7 +339,7 @@ public class Generation {
      */
     public Map<Cell, Integer> getEnergyStates() {
         // TODO: create energy states getter
-        return null;
+        return cellEnergyStates;
     }
 
     /**
@@ -329,7 +362,7 @@ public class Generation {
      */
     public Map<Cell, CellMood> getMoodStates() {
         // TODO: create mood states getter
-        return null;
+        return cellMoodStates;
     }
 
     /**
@@ -340,6 +373,19 @@ public class Generation {
      */
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
+    }
+
+    private void updateCellsState() {
+        cellEnergyStates.clear();
+        cellMoodStates.clear();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell == null) {
+                throw new IllegalStateException("Each tile should hold a cell!");
+            }
+            cellEnergyStates.put(cell, cell.getLifePoints());
+            cellMoodStates.put(cell, cell.getMood());
+        }
     }
 
 }

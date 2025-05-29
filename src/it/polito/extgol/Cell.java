@@ -2,6 +2,7 @@ package it.polito.extgol;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -403,4 +404,15 @@ public class Cell implements Evolvable, Interactable {
         return this.cellType;
     }
 
+
+    public void interactWithNeighbors() {
+        if(!this.isAlive()) return;
+
+        Set<Tile> neighbors = tile.getNeighbors();
+        for (Tile tile : neighbors) {
+            if (tile.getCell() == this || !tile.getCell().isAlive()) continue;
+
+            this.interact(tile.getCell());
+        }
+    }
 }

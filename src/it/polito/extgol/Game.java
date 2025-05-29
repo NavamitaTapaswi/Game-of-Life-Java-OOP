@@ -264,6 +264,16 @@ public class Game {
      */
     public void setMoods(CellMood mood, List<Coord> coordinates) {
         // TODO: implement moods assignment for specified coordinates
+        for (Coord coord : coordinates) {
+            Tile tile = board.getTile(coord);  
+            if (tile == null) continue;
+
+            Cell cell = tile.getCell();
+            
+            if (cell != null && cell.isAlive()) {
+                cell.setMood(mood);
+            }
+        }
     }
 
     /**

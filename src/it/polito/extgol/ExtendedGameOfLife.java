@@ -50,6 +50,7 @@ public class ExtendedGameOfLife {
                 throw new IllegalStateException("Missing cell on tile " + tile);
             }
 
+            c.interactWithNeighbors();
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
 
@@ -62,7 +63,12 @@ public class ExtendedGameOfLife {
         // Step 3: Apply all computed states simultaneously to avoid intermediate inconsistencies
         for (Map.Entry<Cell, Boolean> e : nextStates.entrySet()) {
             Cell c = e.getKey();
-            c.setAlive(e.getValue());
+            boolean currentAlive = c.isAlive();
+            boolean nextAlive = e.getValue();
+
+            applyLifePointRules(c, currentAlive, nextAlive);
+
+            c.setAlive(nextAlive);
             c.addGeneration(nextGen);  // register cell with new generation
         }
 
@@ -191,5 +197,18 @@ public class ExtendedGameOfLife {
         return null;
     }
 
+    private void applyLifePointRules(Cell cell, boolean currentAlive, boolean nextAlive) {
+        if (currentAlive) {  // Was alive before evolve began (because updating the aliveness occurs after the if statement)
+            if (!nextAlive) {      // Survival event
+                cell.setLifePoints(cell.getLifePoints() - 1);
+            } else {                // death event
+                cell.setLifePoints(cell.getLifePoints() + 1);
+            }
+        } else {            // Was dead before evolve began
+            if (nextAlive) {      // respawn event
+                cell.setLifePoints(0);
+            }
+        }
+    }
 
 }
