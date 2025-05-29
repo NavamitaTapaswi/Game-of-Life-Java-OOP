@@ -238,7 +238,24 @@ public class Board {
         StringBuilder sb = new StringBuilder();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                sb.append(alive.contains(new Coord(x, y)) ? 'C' : '0');
+                char representation = '0';  // Default is the dead cell represantation (0)
+
+                if (alive.contains(new Coord(x, y))) {  // The cell in this coordinate is alive
+                    Cell aliveCell = generation.getBoard().getTile(new Coord(x, y)).getCell();
+
+                    // Decide on the correct representation:
+                    if (aliveCell instanceof Highlander) {
+                        representation = 'H';
+                    } else if (aliveCell instanceof Loner) {
+                        representation = 'L';
+                    } else if (aliveCell instanceof Social) {
+                        representation = 'S';
+                    } else {  // aliveCell is a regular cell
+                        representation = 'C';
+                    }
+                }
+
+                sb.append(representation);
             }
             // use height here so you don't append a newline after the last row
             if (y < height - 1) {
