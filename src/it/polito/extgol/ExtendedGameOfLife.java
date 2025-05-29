@@ -15,8 +15,13 @@ import jakarta.persistence.EntityTransaction;
  *   - Persist and reload entire game instances.
  */
 public class ExtendedGameOfLife {
+    private Game game; //added by R3
 
 
+    //added by R3 for the loadEvents method
+    public void setGame(Game game) {
+        this.game = game;
+    }
     /**
      * Computes and returns the next generation based on the current one.
      *
@@ -62,6 +67,11 @@ public class ExtendedGameOfLife {
         // Step 3: Apply all computed states simultaneously to avoid intermediate inconsistencies
         for (Map.Entry<Cell, Boolean> e : nextStates.entrySet()) {
             Cell c = e.getKey();
+            boolean currentAlive = c.isAlive();
+            boolean nextAlive = e.getValue();
+
+            applyLifePointRules(c, currentAlive, nextAlive);
+
             c.setAlive(e.getValue());
             c.addGeneration(nextGen);  // register cell with new generation
         }
@@ -111,40 +121,34 @@ public class ExtendedGameOfLife {
      * @return          The same Game instance, now containing the extended generation history.
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
-        Objects.requireNonNull(game, "Game cannot be null");
-        Objects.requireNonNull(eventMap, "Event map cannot be null");
-    
-    // Get current generation count before starting
-    int initialGenerationCount = game.getGenerations().size();
-    
-    for (int step = 0; step < steps; step++) {
-        // Calculate absolute generation number (0-based)
-        int currentAbsoluteGeneration = initialGenerationCount + step;
-        
-        // 1. Check and apply event for current generation
-        if (eventMap.containsKey(currentAbsoluteGeneration)) {
-            EventType event = eventMap.get(currentAbsoluteGeneration);
-            for (Tile tile : game.getBoard().getTiles()) {
-                Cell cell = tile.getCell();
-                if (cell != null) {
-                    try {
-                        game.unrollEvent(event, cell);
-                    } catch (ExtendedGameOfLifeException e) {
-                        System.err.println("Error applying event " + event + 
-                                         " to cell at " + cell.getCoordinates() + 
-                                         ": " + e.getMessage());
-                    }
+        Generation current = game.getStart();
+
+        for (int i = 0; i < steps; i++) {
+            EventType event = eventMap.get(i);
+            if (event != null) {
+                try {
+                    game.unrollEvent(event, null); 
+                } catch (ExtendedGameOfLifeException e) {
+                    throw new RuntimeException("Error applying event at step " + i, e);
                 }
             }
-        }
-        
-        // 2. Advance to next generation
-        game.nextGeneration();
-    }
-    
-    return game;
-    }
 
+            Generation next = evolve(current);
+
+            for (Tile tile : game.getBoard().getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell == null) continue;
+
+            }
+
+            next.snapCells();
+            game.addGeneration(next);
+            current = next;
+        }
+
+        return game;
+    }
+   
     /**
      * Builds and returns a map associating each coordinate with its alive Cell 
      * instance for the specified generation.
@@ -207,7 +211,6 @@ public class ExtendedGameOfLife {
             em.close();
         }
     }
-
     /**
      * Loads and returns a persisted map of game events keyed by generation step.
      *
@@ -218,8 +221,27 @@ public class ExtendedGameOfLife {
      * @return A Map<Integer, EventType> mapping generation steps to associated events.
      */
     public Map<Integer, EventType> loadEvents() {
-        throw new UnsupportedOperationException("Use Game.loadEvents() or GameRepository directly");
+        if (game == null) {
+        throw new IllegalStateException("No game context available. Set game before calling loadEvents().");
+    }
+        return new GameRepository().loadEvents(game);
     }
 
+    //added by R3
+
+    private void applyLifePointRules(Cell cell, boolean currentAlive, boolean nextAlive) {
+    if (currentAlive) {
+        if (!nextAlive) {
+            cell.setLifePoints(cell.getLifePoints() - 1); // death → -1
+        } else {
+            cell.setLifePoints(cell.getLifePoints() + 1); // survival → +1
+        }
+    } else {
+        if (nextAlive) {
+            cell.setLifePoints(0); // respawn → 0
+        }
+    }
+}
 
 }
+
