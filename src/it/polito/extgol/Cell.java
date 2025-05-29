@@ -52,6 +52,14 @@ public class Cell implements Evolvable, Interactable {
     @Column(name = "lifepoints", nullable = false)
     protected Integer lifepoints = 0;
 
+    /** Persisted cell type (BASIC, HIGHLANDER, LONER, SOCIAL) */
+    @Column(name = "cell_type", nullable = false)
+    protected CellType cellType = CellType.BASIC;
+
+    /** Persisted cell mood (NAIVE, VAMPIRE, HEALER) */
+    @Column(name = "cell_mood", nullable = false)
+    protected CellMood cellMood = CellMood.NAIVE;
+
     /** Reference to the parent board (read-only). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "board_id", nullable = false, updatable = false)
@@ -69,6 +77,10 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
+
+    /** Death generation count */
+    @Column(name = "death_generation_count", nullable = false)
+    protected Integer deathGenerationCount = 0;
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -101,7 +113,7 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Applies the classic Conway’s Game of Life rules to calculate the cell’s next
+     * Applies the classic Conway's Game of Life rules to calculate the cell's next
      * alive/dead state.
      *
      * Rules:
@@ -118,20 +130,66 @@ public class Cell implements Evolvable, Interactable {
         // Start by assuming the cell retains its current state
         Boolean willLive = this.isAlive;
 
-        // Overpopulation: more than 3 neighbors kills a live cell
-        if (aliveNeighbors > 3) {
+        // Apply cell type-specific rules
+        switch (cellType) {
+            case HIGHLANDER:
+                // Highlander can survive death conditions for 3 generations
+                if (this.isAlive && (aliveNeighbors < 2 || aliveNeighbors > 3)) {
+                    if (deathGenerationCount < 3) {
+                        deathGenerationCount++;
+                        willLive = true;
+                    } else {
+                        willLive = false;
+                    }
+                } else {
+                    deathGenerationCount = 0;
+                }
+                break;
+            case LONER:
+                // Loner can survive with just 1 neighbor
+                if (this.isAlive) {
+                    willLive = aliveNeighbors >= 1 && aliveNeighbors <= 3;
+                } else {
+                    willLive = aliveNeighbors == 3;
+                }
+                break;
+            case SOCIAL:
+                // Social can survive with up to 8 neighbors
+                if (this.isAlive) {
+                    willLive = aliveNeighbors >= 2 && aliveNeighbors <= 8;
+                } else {
+                    willLive = aliveNeighbors == 3;
+                }
+                break;
+            default: // BASIC
+                // Standard Conway rules
+                if (aliveNeighbors > 3) {
+                    willLive = false;
+                } else if (aliveNeighbors < 2) {
+                    willLive = false;
+                } else if (!this.isAlive && aliveNeighbors == 3) {
+                    willLive = true;
+                }
+        }
+
+        // Update life points based on evolution
+        if (willLive) {
+            if (this.isAlive) {
+                // Survival: increase life points
+                this.lifepoints++;
+            } else {
+                // Respawn: reset life points
+                this.lifepoints = 0;
+            }
+        } else if (this.isAlive) {
+            // Death: decrease life points
+            this.lifepoints--;
+        }
+
+        // Cell must have non-negative life points to stay alive
+        if (this.lifepoints < 0) {
             willLive = false;
         }
-        // Underpopulation: fewer than 2 neighbors kills a live cell
-        else if (aliveNeighbors < 2) {
-            willLive = false;
-        }
-        // Respawn: exactly 3 neighbors brings a dead cell to life
-        else if (!this.isAlive && aliveNeighbors == 3) {
-            willLive = true;
-        }
-        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
-        // remains true
 
         return willLive;
     }
@@ -258,8 +316,7 @@ public class Cell implements Evolvable, Interactable {
      * @return the number of life points the cell currently has
      */
     public int getLifePoints() {
-        // TODO Auto-generated method stub
-        return 0;
+        return this.lifepoints;
     }
 
     /**
@@ -268,7 +325,7 @@ public class Cell implements Evolvable, Interactable {
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        // TODO Auto-generated method stub
+        this.lifepoints = lifePoints;
     }
 
     /**
@@ -281,7 +338,33 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-        // TODO Auto-generated method stub
+        if (otherCell == null || !this.isAlive || !otherCell.isAlive) {
+            return;
+        }
+
+        // Handle Vampire interactions
+        if (this.cellMood == CellMood.VAMPIRE) {
+            if (otherCell.cellMood == CellMood.HEALER) {
+                // Vampire absorbs 1 lifePoint from Healer
+                otherCell.lifepoints--;
+                this.lifepoints++;
+            } else if (otherCell.cellMood == CellMood.NAIVE) {
+                // Vampire absorbs 1 lifePoint from Naive and converts them
+                otherCell.lifepoints--;
+                this.lifepoints++;
+                otherCell.cellMood = CellMood.VAMPIRE;
+            }
+        }
+        // Handle Healer interactions
+        else if (this.cellMood == CellMood.HEALER) {
+            if (otherCell.cellMood == CellMood.NAIVE) {
+                otherCell.lifepoints++;
+            } else if (otherCell.cellMood == CellMood.VAMPIRE) {
+                // Healer loses 1 lifePoint when interacting with Vampire
+                this.lifepoints--;
+                otherCell.lifepoints++;
+            }
+        }
     }
 
     /**
@@ -290,7 +373,7 @@ public class Cell implements Evolvable, Interactable {
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
     public void setType(CellType t) {
-        // TODO Auto-generated method stub
+        this.cellType = t;
     }
 
     /**
@@ -299,17 +382,25 @@ public class Cell implements Evolvable, Interactable {
      * @param mood the CellMood to assign (NAIVE, HEALER, or VAMPIRE)
      */
     public void setMood(CellMood mood) {
-        // TODO Auto-generated method stub
+        this.cellMood = mood;
     }
 
     /**
      * Retrieves the current mood of this cell.
      *
-     * @return the CellMood representing the cell’s interaction style
+     * @return the CellMood representing the cell's interaction style
      */
     public CellMood getMood() {
-        // TODO Auto-generated method stub
-        return null;
+        return this.cellMood;
+    }
+
+    /**
+     * Retrieves the current type of this cell.
+     *
+     * @return the CellType representing the cell's behavior type
+     */
+    public CellType getType() {
+        return this.cellType;
     }
 
 }
