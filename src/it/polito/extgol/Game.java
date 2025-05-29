@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Collections;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -22,7 +20,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 
 /**
  * Entity representing a Game of Life simulation instance.
@@ -75,17 +72,11 @@ public class Game {
     @OrderColumn(name = "generation_index")
     private List<Generation> generations = new ArrayList<>();
 
-    @Transient 
-    public Map<Integer, EventType> getScheduledEvents() {
-    return Collections.unmodifiableMap(eventMap);
-}
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-        name = "game_events",
-        joinColumns = @JoinColumn(name = "game_id")
-    )
-    @MapKeyColumn(name = "generation_step")
+    //additional (R3)
+    @ElementCollection
+    @CollectionTable(name = "game_events", joinColumns = @JoinColumn(name = "game_id"))
+    @MapKeyColumn(name = "generation_index")
     @Column(name = "event_type")
     private Map<Integer, EventType> eventMap = new HashMap<>();
 
@@ -254,56 +245,6 @@ public class Game {
         return this.generations.get(0);
     }
 
-public void nextGeneration() {
-    Generation currentGen = this.generations.get(this.generations.size() - 1);
-    Generation nextGen = Generation.createNextGeneration(currentGen);
-
-    for (Tile tile : board.getTiles()) {
-        Cell cell = tile.getCell();
-        if (cell == null) continue;
-
-        // 1. Interazione: modifiche da vicino (prima di evolvere)
-        if (cell.isAlive()) {
-            tile.interact(cell);
-        }
-    }
-
-    for (Tile tile : board.getTiles()) {
-        Cell cell = tile.getCell();
-        if (cell == null) continue;
-
-        // 2. Conta vicini vivi
-        int aliveNeighbors = cell.countAliveNeighbors();
-
-        // 3. Determina se sopravviverà o no
-        Boolean willLive = cell.evolve(aliveNeighbors);
-
-        // 4. Applica le modifiche ai lifePoints
-        if (cell.isAlive()) {
-            if (!willLive) {
-                cell.setLifePoints(cell.getLifePoints() - 1);  // muore → -1
-            } else {
-                cell.setLifePoints(cell.getLifePoints() + 1);  // sopravvive → +1
-            }
-        } else if (willLive) {
-            cell.setLifePoints(0);  // respawn → 0
-        }
-
-        // 5. Aggiorna stato di vita
-        cell.setAlive(cell.getLifePoints() > 0);
-    }
-
-    // 6. Salvataggio stati
-    Map<Cell, Integer> energyMap = new HashMap<>();
-    for (Tile tile : board.getTiles()) {
-        Cell cell = tile.getCell();
-        if (cell != null) {
-            energyMap.put(cell, cell.getLifePoints());
-        }
-    }
-    nextGen.setEnergyStates(energyMap);
-    this.generations.add(nextGen);
-}
     /**
      * Applies the specified event to a single cell.
      *
@@ -312,58 +253,55 @@ public void nextGeneration() {
      */
     public void unrollEvent(EventType event, Cell cell) throws ExtendedGameOfLifeException {
     
-        Objects.requireNonNull(event, "Event is null");
-        Objects.requireNonNull(cell, "Cell is null");
+    
+        for (Tile tile : board.getTiles()) {
+            Cell c = tile.getCell();
+            if (c == null) continue; // skip empty tiles
 
-    Coord cellCoord = cell.getCoordinates();
 
-    try {
-        switch (event) {
-            case CATACLYSM -> {
-                cell.setLifePoints(0);
-                cell.setAlive(false);
+            switch (event) {
+                case CATACLYSM:
+                    c.setLifePoints(0);
+                    break;
+
+                case FAMINE:
+                    c.setLifePoints(c.getLifePoints() - 1);
+                    break;
+
+                case BLOOM:
+                    c.setLifePoints(c.getLifePoints() + 2);
+                    break;
+
+                case BLOOD_MOON:
+
+                    // check if the cell is alive and a VAMPIRE
+                    if (c.isAlive() && c.getMood() == CellMood.VAMPIRE) {
+                        for (Tile neighborTile : tile.getNeighbors()) {
+                            Cell neighbor = neighborTile.getCell();
+                            if (neighbor != null && neighbor.isAlive() && neighbor.getMood() == CellMood.HEALER) {
+                                neighbor.setMood(CellMood.VAMPIRE);
+                            }
+                        }
+                    }
+                    break;
+
+                case SANCTUARY:
+
+                    // HEALER +1 LP, VAMPIRE → NAIVE 
+                    if (c.getMood() == CellMood.HEALER) {
+                        c.setLifePoints(c.getLifePoints() + 1);
+                    } else if (c.getMood() == CellMood.VAMPIRE) {
+                        c.setMood(CellMood.NAIVE);
+                    }
+                    break;
+
+                default:
+                    throw new ExtendedGameOfLifeException("Unsupported event: " + event);
             }
-
-            case FAMINE -> {
-                int newEnergy = Math.max(0, cell.getLifePoints() - 1);
-                cell.setLifePoints(newEnergy);
-                cell.setAlive(newEnergy > 0);
-            }
-
-            case BLOOM -> {
-                if (cell.isAlive()) {
-                    cell.setLifePoints(cell.getLifePoints() + 2);
-                }
-            }
-
-            case BLOOD_MOON -> {
-                if (cell.getMood() == CellMood.VAMPIRE) {
-                    List<Coord> healerCoords = cell.getTile().getNeighbors()
-                        .stream()
-                        .map(Tile::getCell)
-                        .filter(Objects::nonNull)
-                        .filter(neighbor -> neighbor.getMood() == CellMood.HEALER)
-                        .map(Cell::getCoordinates)
-                        .toList();
-
-                    setMood(CellMood.VAMPIRE, healerCoords);
-                }
-            }
-
-            case SANCTUARY -> {
-                if (cell.getMood() == CellMood.VAMPIRE) {
-                    setMood(CellMood.NAIVE, List.of(cellCoord));
-                } else if (cell.getMood() == CellMood.HEALER) {
-                    cell.setLifePoints(cell.getLifePoints() + 1);
-                }
-            }
-
-            default -> throw new ExtendedGameOfLifeException("Unsupported event: " + event);
         }
-    } catch (Exception e) {
-        throw new ExtendedGameOfLifeException("Error applying " + event + " at " + cellCoord, e);
     }
-}
+    
+
     /**
      * Sets the given mood for all cells at the specified coordinates.
      * Useful for scenarios like converting a batch of cells to VAMPIRE or HEALER.
@@ -372,6 +310,7 @@ public void nextGeneration() {
      * @param targetCoordinates the list of coordinates of cells to update
      */
     public void setMood(CellMood mood, List<Coord> targetCoordinates) {
+    }
 
     
 
@@ -383,16 +322,16 @@ public void nextGeneration() {
      * @param coordinates the list of cell coordinates to update
      */
     public void setMoods(CellMood mood, List<Coord> coordinates) {
-        Objects.requireNonNull(mood);
-        Objects.requireNonNull(coordinates);
-    
-        coordinates.forEach(coord -> {
-        Tile tile = board.getTile(coord);
-        if (tile != null && tile.getCell() != null) {
-            tile.getCell().setMood(mood);
-               }
-        });
-    };
+        for (Coord coord : coordinates) {
+        Tile tile = board.getTile(coord);  
+        if (tile == null) continue;
+
+        Cell cell = tile.getCell();
+        if (cell != null && cell.isAlive()) {
+            cell.setMood(mood);
+        }
+    }
+    }
 
     /**
      * Retrieves the internal mapping of scheduled events for this game.
@@ -401,7 +340,10 @@ public void nextGeneration() {
      * @return a mutable Map from generation step to EventType
      */
     public Map<Integer, EventType> getEventMapInternal() {
-         return this.eventMap;
+       if (eventMap == null) {
+        eventMap = new GameRepository().loadEvents(this);
+    }
+        return eventMap;
     }
 
     /**
@@ -414,13 +356,6 @@ public void nextGeneration() {
      * @return an immutable Map from generation step to EventType
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
-        if (game == null) {
-        return Collections.emptyMap();
-    }
-        return Collections.unmodifiableMap(game.getEventMapInternal());
-    }
-
-    public void scheduleEvent(int generationStep, EventType event) {
-    this.eventMap.put(generationStep, event);
-}
+         return new GameRepository().loadEvents(game);
+        }
 }
