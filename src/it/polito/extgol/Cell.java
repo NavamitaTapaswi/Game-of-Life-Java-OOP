@@ -70,13 +70,6 @@ public class Cell implements Evolvable, Interactable {
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
 
-    public Tile getTile() {
-        return this.tile;
-    }
-
-    public void setTile(Tile tile) {
-        this.tile = tile;
-    }
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -288,9 +281,7 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-    if (otherCell != null) {
-        otherCell.setLifePoints(otherCell.getLifePoints() + 1);
-        }
+    //todo
     }
 
 
