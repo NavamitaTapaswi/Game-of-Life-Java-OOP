@@ -353,9 +353,9 @@ public class Game {
      * from the database, then returns it as an immutable map.
      *
      * @param game the detached Game instance whose events should be reloaded
-     * @return an immutable Map from generation step to EventType
+     * @return an immutable Map from generation step to EventType ...
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
          return new GameRepository().loadEvents(game);
-        }
+    }
 }
