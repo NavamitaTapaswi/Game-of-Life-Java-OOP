@@ -1,31 +1,29 @@
 package it.polito.extgol;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.TypedQuery;
+import java.util.HashMap;
+import java.util.Map;
 
 public class GameRepository extends GenericExtGOLRepository<Game, Long> {
+
     public GameRepository() {
         super(Game.class);
     }
 
-    @Override
-    public Game load(Long id) {
-        EntityManager em = getEntityManager();
-
-        String jpql = """
-            SELECT g FROM Game g
-            LEFT JOIN FETCH g.generations gen
-            LEFT JOIN FETCH gen.board b
-            LEFT JOIN FETCH b.tiles t
-            LEFT JOIN FETCH t.cell c
-            LEFT JOIN FETCH gen.events e
-            WHERE g.id = :id
-            """;
-
-        TypedQuery<Game> query = em.createQuery(jpql, Game.class);
-        query.setParameter("id", id);
-
-        // Restituisce il Game completo con tutti i dati caricati
-        return query.getSingleResult();
+    /**
+     * Loads the map of scheduled events for the given Game instance,
+     * retrieving each generation’s associated EventType.
+     *
+     * @param game the Game to load events for
+     * @return a Map from generation index to EventType
+     */
+    public Map<Integer, EventType> loadEvents(Game game) {
+        Map<Integer, EventType> eventMap = new HashMap<>();
+        for (Generation g : game.getGenerations()) {
+            EventType event = g.getEventType();
+            if (event != null) {
+                eventMap.put(g.getStep(), event);
+            }
+        }
+        return eventMap;
     }
 }
