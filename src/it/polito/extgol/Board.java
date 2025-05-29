@@ -233,7 +233,7 @@ public class Board {
         Set<Coord> alive = generation.getAliveCells().stream()
             .map(Cell::getCoordinates)
             .collect(Collectors.toSet());
-    
+
         StringBuilder sb = new StringBuilder();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -245,8 +245,7 @@ public class Board {
             }
         }
         return sb.toString();
-    }
-
+}
     // EXTENDED BEHAVIORS
 
     /**
@@ -259,17 +258,9 @@ public class Board {
      * @return the newly created Interactable tile
      */
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-    
-    Game game = board.getGame();
-    
-    if (game == null) {
-        throw new IllegalStateException("Non posso ottenere il Game associato alla Board");
-    }
+        // TODO: implement setting an Interactable tile in the board's tiles map
+        return null; 
 
-    Tile tile = new Tile(coord.getX(), coord.getY(), board, game);
-    tile.setLifePointModifier(lifePointsModifier);
-
-    return tile;
 }
 
     /**
@@ -362,13 +353,4 @@ public class Board {
         // TODO: iterate generations in range and compute energyStatistics for each
         return null;
     }
-
-    /**
-     * Retrieves the Game instance associated with this Board.
-     *
-     * @return the Game this board belongs to
-     */
-    public Game getGame() {
-        return game;
-}
 }
