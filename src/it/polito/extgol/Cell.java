@@ -2,7 +2,6 @@ package it.polito.extgol;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -82,6 +81,10 @@ public class Cell implements Evolvable, Interactable {
     /** Death generation count */
     @Column(name = "death_generation_count", nullable = false)
     protected Integer deathGenerationCount = 0;
+
+    /** Mark for vampire conversion in next generation */
+    @Column(name = "mark_for_vampire_conversion", nullable = false)
+    protected Boolean markForVampireConversion = false;
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -192,6 +195,12 @@ public class Cell implements Evolvable, Interactable {
             willLive = false;
         }
 
+        // Handle vampire conversion in next generation
+        if (markForVampireConversion) {
+            this.cellMood = CellMood.VAMPIRE;
+            markForVampireConversion = false;
+        }
+
         return willLive;
     }
 
@@ -208,7 +217,7 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Counts the number of live cells adjacent to this cell’s tile.
+     * Counts the number of live cells adjacent to this cell's tile.
      *
      * Iterates over all neighboring tiles and increments the count for each
      * tile that hosts an alive Cell.
@@ -349,11 +358,12 @@ public class Cell implements Evolvable, Interactable {
                 // Vampire absorbs 1 lifePoint from Healer
                 otherCell.lifepoints--;
                 this.lifepoints++;
-            } else if (otherCell.cellMood == CellMood.NAIVE) {
-                // Vampire absorbs 1 lifePoint from Naive and converts them
+            } else if (otherCell.cellMood == CellMood.NAIVE && otherCell.lifepoints >= 0) {
+                // Vampire absorbs 1 lifePoint from Naive
                 otherCell.lifepoints--;
                 this.lifepoints++;
-                otherCell.cellMood = CellMood.VAMPIRE;
+                // Mark for conversion in next generation
+                otherCell.markForVampireConversion = true;
             }
         }
         // Handle Healer interactions
@@ -404,15 +414,4 @@ public class Cell implements Evolvable, Interactable {
         return this.cellType;
     }
 
-
-    public void interactWithNeighbors() {
-        if(!this.isAlive()) return;
-
-        Set<Tile> neighbors = tile.getNeighbors();
-        for (Tile tile : neighbors) {
-            if (tile.getCell() == this || !tile.getCell().isAlive()) continue;
-
-            this.interact(tile.getCell());
-        }
-    }
 }
