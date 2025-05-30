@@ -20,6 +20,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.EnumType;
 
@@ -74,6 +75,12 @@ public class Generation {
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
+    @Transient
+    private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
+
+    @Transient
+    private Map<Cell, CellMood> cellMoodStates = new HashMap<>();
+
 
     @Enumerated(EnumType.STRING)
     @Column(name = "event_type")
@@ -83,8 +90,8 @@ public class Generation {
         return eventType;
     }
 
-public void setEventType(EventType eventType) {
-    this.eventType = eventType;
+    public void setEventType(EventType eventType) {
+        this.eventType = eventType;
 }
     /**
      * Protected no-argument constructor required by JPA.
@@ -216,6 +223,8 @@ public void setEventType(EventType eventType) {
             }
             cellAlivenessStates.put(cell, cell.isAlive());
         }
+
+        updateCellsState();
         return Map.copyOf(cellAlivenessStates);
     }
 
@@ -350,17 +359,7 @@ public void setEventType(EventType eventType) {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        
-        Map<Cell, Integer> result = new HashMap<>();
-        
-        for (Tile tile : board.getTiles()) {
-        Cell cell = tile.getCell();
-       
-        if (cell != null) {
-            result.put(cell, cell.getLifePoints());
-        }
-    }
-    return result;
+        return cellEnergyStates;
 }
         
     
@@ -383,7 +382,7 @@ public void setEventType(EventType eventType) {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        return null;
+        return cellMoodStates;
 }
 
     /**
@@ -394,6 +393,19 @@ public void setEventType(EventType eventType) {
      */
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
+    }
+
+    private void updateCellsState() {
+        cellEnergyStates.clear();
+        cellMoodStates.clear();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell == null) {
+                throw new IllegalStateException("Each tile should hold a cell!");
+            }
+            cellEnergyStates.put(cell, cell.getLifePoints());
+            cellMoodStates.put(cell, cell.getMood());
+        }
     }
 
 }
