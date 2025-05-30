@@ -258,9 +258,10 @@ public class Board {
      * @return the newly created Interactable tile
      */
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        // TODO: implement setting an Interactable tile in the board's tiles map
-        return null; 
+        Tile interactableTile = board.getTile(coord);
+        interactableTile.setLifePointModifier(lifePointsModifier);
 
+        return interactableTile;
 }
 
     /**
