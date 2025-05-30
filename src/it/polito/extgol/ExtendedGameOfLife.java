@@ -42,7 +42,28 @@ public class ExtendedGameOfLife {
                 "Generation must have associated Board and Game!");
         }
 
-        // Step 1: Compute next state for each cell based only on current generation state
+        for (Tile tile : board.getTiles()) {
+            Cell c = tile.getCell();
+            if (c.isAlive()) {
+                for (Tile neighbor : tile.getNeighbors()) {
+                    Cell neighborCell = neighbor.getCell();
+                    if (neighborCell.isAlive()) {
+                        c.interact(neighborCell);
+                    }
+                }
+            }
+        }
+
+        // Step 1: Handle vampire conversions
+        for (Tile tile : board.getTiles()) {
+            Cell c = tile.getCell();
+            if (c.markForVampireConversion) {
+                c.cellMood = CellMood.VAMPIRE;
+                c.markForVampireConversion = false;
+            }
+        }
+
+        // Step 2: Compute next state for each cell based only on current generation state
         Map<Cell, Boolean> nextStates = new HashMap<>();
         for (Tile tile : board.getTiles()) {
             Cell c = tile.getCell();
@@ -50,7 +71,6 @@ public class ExtendedGameOfLife {
                 throw new IllegalStateException("Missing cell on tile " + tile);
             }
 
-            c.interactWithNeighbors();
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
 
@@ -63,12 +83,7 @@ public class ExtendedGameOfLife {
         // Step 3: Apply all computed states simultaneously to avoid intermediate inconsistencies
         for (Map.Entry<Cell, Boolean> e : nextStates.entrySet()) {
             Cell c = e.getKey();
-            boolean currentAlive = c.isAlive();
-            boolean nextAlive = e.getValue();
-
-            applyLifePointRules(c, currentAlive, nextAlive);
-
-            c.setAlive(nextAlive);
+            c.setAlive(e.getValue());
             c.addGeneration(nextGen);  // register cell with new generation
         }
 
@@ -196,7 +211,6 @@ public class ExtendedGameOfLife {
     public Map<Integer, EventType> loadEvents() {
         return null;
     }
-
     private void applyLifePointRules(Cell cell, boolean currentAlive, boolean nextAlive) {
         if (currentAlive) {  // Was alive before evolve began (because updating the aliveness occurs after the if statement)
             if (!nextAlive) {      // Survival event
