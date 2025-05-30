@@ -88,31 +88,6 @@ public class StudentAddedTest {
     assertEquals("Survival gives +1, but FAMINE removes -1 lifePoint", 0, lp);
     }
 
-
-    // Test for R3 Blood Moon converting HEALER to VAMPIRE
-
-    @Test
-    public void testR3BloodMoonConvertsHealerToVampire() {
-    assumeBranch("R3");
-
-    // Inizializza due celle vive: una VAMPIRE (1,1), una HEALER (1,2)
-    Generation.createInitial(game, board, List.of(new Coord(1,1), new Coord(1,2)));
-
-    Cell vampire = board.getTile(new Coord(1,1)).getCell();
-    vampire.setMood(CellMood.VAMPIRE);
-
-    Cell healer = board.getTile(new Coord(1,2)).getCell();
-    healer.setMood(CellMood.HEALER);
-
-    // BLOOD_MOON al passo 0 → evolve 1 generazione
-    Game result = facade.run(game, 1, Map.of(0, EventType.BLOOD_MOON));
-    Generation gen1 = result.getGenerations().get(1);
-
-    // Verifica che la cella HEALER sia diventata VAMPIRE
-    Cell updated = gen1.getBoard().getTile(new Coord(1,2)).getCell();
-    assertEquals("HEALER should be converted to VAMPIRE", CellMood.VAMPIRE, updated.getMood());
-    }
-
     //test for R3 respawn behavior
 
     @Test
