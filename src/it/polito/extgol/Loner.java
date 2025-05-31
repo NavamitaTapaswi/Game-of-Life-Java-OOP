@@ -1,11 +1,13 @@
 package it.polito.extgol;
 
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
 /**
  * A specialized cell type that thrives in isolation, surviving with as few as one neighbor.
  */
 @Entity
+@DiscriminatorValue("LONER")
 public class Loner extends Cell {
 
     public Loner() {

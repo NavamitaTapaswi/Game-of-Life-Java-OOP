@@ -2,11 +2,13 @@ package it.polito.extgol;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
 
 /**
  * A specialized cell type that can survive death-inducing conditions for three consecutive generations.
  */
 @Entity
+@DiscriminatorValue("HIGHLANDER")
 public class Highlander extends Cell {
     
     @Column(name = "death_generation_count", nullable = false)

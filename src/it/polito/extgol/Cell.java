@@ -6,12 +6,16 @@ import java.util.List;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
@@ -28,6 +32,8 @@ import jakarta.persistence.Transient;
  * and Interactable to model cell–cell energy exchanges.
  */
 @Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING)
 public class Cell implements Evolvable, Interactable {
 
     @Id
@@ -77,10 +83,6 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
-
-    /** Death generation count */
-    @Column(name = "death_generation_count", nullable = false)
-    protected Integer deathGenerationCount = 0;
 
     /** Mark for vampire conversion in next generation */
     @Column(name = "mark_for_vampire_conversion", nullable = false)
@@ -134,72 +136,20 @@ public class Cell implements Evolvable, Interactable {
         // Start by assuming the cell retains its current state
         Boolean willLive = this.isAlive;
 
-        // Apply cell type-specific rules
-        switch (cellType) {
-            case HIGHLANDER:
-                // Highlander can survive death conditions for 3 generations
-                if (this.isAlive && (aliveNeighbors < 2 || aliveNeighbors > 3)) {
-                    if (deathGenerationCount < 3) {
-                        deathGenerationCount++;
-                        willLive = true;
-                    } else {
-                        willLive = false;
-                    }
-                } else {
-                    deathGenerationCount = 0;
-                }
-                break;
-            case LONER:
-                // Loner can survive with just 1 neighbor
-                if (this.isAlive) {
-                    willLive = aliveNeighbors >= 1 && aliveNeighbors <= 3;
-                } else {
-                    willLive = aliveNeighbors == 3;
-                }
-                break;
-            case SOCIAL:
-                // Social can survive with up to 8 neighbors
-                if (this.isAlive) {
-                    willLive = aliveNeighbors >= 2 && aliveNeighbors <= 8;
-                } else {
-                    willLive = aliveNeighbors == 3;
-                }
-                break;
-            default: // BASIC
-                // Standard Conway rules
-                if (aliveNeighbors > 3) {
-                    willLive = false;
-                } else if (aliveNeighbors < 2) {
-                    willLive = false;
-                } else if (!this.isAlive && aliveNeighbors == 3) {
-                    willLive = true;
-                }
-        }
-
-        // Update life points based on evolution
-        if (willLive) {
-            if (this.isAlive) {
-                // Survival: increase life points
-                this.lifepoints++;
-            } else {
-                // Respawn: reset life points
-                this.lifepoints = 0;
-            }
-        } else if (this.isAlive) {
-            // Death: decrease life points
-            this.lifepoints--;
-        }
-
-        // Cell must have non-negative life points to stay alive
-        if (this.lifepoints < 0) {
+        // Overpopulation: more than 3 neighbors kills a live cell
+        if (aliveNeighbors > 3) {
             willLive = false;
         }
-
-        // Handle vampire conversion in next generation
-        if (markForVampireConversion) {
-            this.cellMood = CellMood.VAMPIRE;
-            markForVampireConversion = false;
+        // Underpopulation: fewer than 2 neighbors kills a live cell
+        else if (aliveNeighbors < 2) {
+            willLive = false;
         }
+        // Respawn: exactly 3 neighbors brings a dead cell to life
+        else if (!this.isAlive && aliveNeighbors == 3) {
+            willLive = true;
+        }
+        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
+        // remains true
 
         return willLive;
     }
@@ -348,7 +298,7 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-        if (otherCell == null || !this.isAlive || !otherCell.isAlive) {
+        if (otherCell == null || !this.isAlive || !otherCell.isAlive || otherCell == this) {
             return;
         }
 
@@ -384,7 +334,31 @@ public class Cell implements Evolvable, Interactable {
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
     public void setType(CellType t) {
-        this.cellType = t;
+        // According to issues on GitLab shouldn't be used but implemented just in case 
+        Cell newCell = this;
+        switch (t) {
+            case HIGHLANDER:
+                newCell = new Highlander(cellCoord, tile, board, game);
+                break;
+            case LONER:
+                newCell = new Loner(cellCoord, tile, board, game);
+                break;
+            case SOCIAL:
+                newCell = new Social(cellCoord, tile, board, game);
+                break;
+            default:  // BASIC
+                newCell = new Cell(cellCoord, tile, board, game);
+                break;
+        }
+
+        // Copy all fields to the new type of cell
+        newCell.cellMood = this.cellMood;
+        newCell.generations = this.generations;
+        newCell.isAlive = this.isAlive;
+        newCell.lifepoints = this.lifepoints;
+
+        // Set the new cell in place of the old cell
+        this.tile.setCell(newCell);
     }
 
     /**
@@ -412,6 +386,14 @@ public class Cell implements Evolvable, Interactable {
      */
     public CellType getType() {
         return this.cellType;
+    }
+
+    public boolean getMarkForVampireConversion(){
+        return this.markForVampireConversion;
+    }
+
+    public void setMarkForVampireConversion(boolean mark){
+        this.markForVampireConversion = mark;
     }
 
 }

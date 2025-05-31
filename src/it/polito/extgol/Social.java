@@ -1,11 +1,13 @@
 package it.polito.extgol;
 
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
 /**
  * A specialized cell type that thrives in crowded environments, surviving with up to eight neighbors.
  */
 @Entity
+@DiscriminatorValue("SOCIAL")
 public class Social extends Cell {
 
     public Social() {

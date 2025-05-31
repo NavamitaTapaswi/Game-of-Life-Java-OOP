@@ -321,9 +321,26 @@ public class Generation {
                 throw new IllegalStateException("Missing tile or cell at coordinate: " + coord);
             }
 
-            Cell cell = tile.getCell();
-            cell.setType(type);
-            cell.setAlive(true);
+            // Create the correct type of cell:
+            Cell newCell = tile.getCell();
+            switch (type) {
+                case HIGHLANDER:
+                    newCell = new Highlander(tile.getCoordinates(), tile, board, game);
+                    break;
+                case LONER:
+                    newCell = new Loner(tile.getCoordinates(), tile, board, game);
+                    break;
+                case SOCIAL:
+                    newCell = new Social(tile.getCoordinates(), tile, board, game);
+                    break;
+                default:  // BASIC
+                    newCell = new Cell(tile.getCoordinates(), tile, board, game);
+                    break;
+            }
+            newCell.setAlive(true);
+
+            // Set the new cell in the tile
+            tile.setCell(newCell);
         }
 
         init.snapCells();
