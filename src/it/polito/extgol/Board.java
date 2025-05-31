@@ -245,7 +245,7 @@ public class Board {
             }
         }
         return sb.toString();
-}
+    }
     // EXTENDED BEHAVIORS
 
     /**
@@ -262,7 +262,7 @@ public class Board {
         interactableTile.setLifePointModifier(lifePointsModifier);
 
         return interactableTile;
-}
+    }
 
     /**
      * Returns the total number of alive cells in the given generation.
