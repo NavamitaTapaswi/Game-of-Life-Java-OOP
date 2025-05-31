@@ -1,6 +1,6 @@
 package it.polito.extgol;
 
-import java.util.Optional;
+import jakarta.persistence.EntityManager;
 
 public class BoardRepository extends GenericExtGOLRepository<Board, Long> {
 
@@ -9,13 +9,11 @@ public class BoardRepository extends GenericExtGOLRepository<Board, Long> {
     }
 
     public Board load(Long id) {
-        Optional<Board> boardOptional = this.findById(id);
+        EntityManager em = JPAUtil.getEntityManager();
 
-        Board board = null;
-        
-        if (boardOptional.isPresent()) {
-            board = boardOptional.get();
+        Board board = em.find(Board.class, id);
 
+        if (board != null) {
             board.getTiles().size(); // forces initialization of tiles
             for (Tile tile : board.getTiles()) {
                 if (tile.getCell() != null) {
@@ -23,6 +21,8 @@ public class BoardRepository extends GenericExtGOLRepository<Board, Long> {
                 }
             }
         }
+
+        em.close();
 
         return board;
     }
