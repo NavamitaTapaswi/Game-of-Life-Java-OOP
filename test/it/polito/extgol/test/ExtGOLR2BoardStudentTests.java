@@ -1,14 +1,9 @@
 package it.polito.extgol.test;
 
-import java.util.IntSummaryStatistics;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.AfterClass;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -18,9 +13,7 @@ import it.polito.extgol.Coord;
 import it.polito.extgol.ExtendedGameOfLife;
 import it.polito.extgol.Game;
 import it.polito.extgol.Generation;
-import it.polito.extgol.Interactable;
 import it.polito.extgol.JPAUtil;
-import it.polito.extgol.Tile;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import static it.polito.extgol.test.TestBranchUtils.assumeBranch;
