@@ -92,7 +92,7 @@ public class Generation {
 
     public void setEventType(EventType eventType) {
         this.eventType = eventType;
-}
+    }
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -325,32 +325,32 @@ public class Generation {
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap)
     {
 
-    Objects.requireNonNull(game, "Game cannot be null");
-    Objects.requireNonNull(board, "Board cannot be null");
-    Objects.requireNonNull(cellTypesMap, "cellTypesMap cannot be null");
+        Objects.requireNonNull(game, "Game cannot be null");
+        Objects.requireNonNull(board, "Board cannot be null");
+        Objects.requireNonNull(cellTypesMap, "cellTypesMap cannot be null");
 
 
-    game.clearGenerations();
-    Generation init = new Generation(game, board, 0);
+        game.clearGenerations();
+        Generation init = new Generation(game, board, 0);
 
-    for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
-        Coord coord = entry.getKey();
-        CellType type = entry.getValue();
+        for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+            Coord coord = entry.getKey();
+            CellType type = entry.getValue();
 
-        Tile tile = board.getTile(coord);
-        if (tile == null || tile.getCell() == null) {
-            throw new IllegalStateException("Missing tile or cell at coordinate: " + coord);
+            Tile tile = board.getTile(coord);
+            if (tile == null || tile.getCell() == null) {
+                throw new IllegalStateException("Missing tile or cell at coordinate: " + coord);
+            }
+
+            Cell cell = tile.getCell();
+            cell.setType(type);
+            cell.setAlive(true);
         }
 
-        Cell cell = tile.getCell();
-        cell.setType(type);
-        cell.setAlive(true);
+        init.snapCells();
+        game.addGeneration(init, 0);
+        return init;
     }
-
-    init.snapCells();
-    game.addGeneration(init, 0);
-    return init;
-}
 
     /**
      * Retrieves the current energy (lifePoints) values for all cells in this
@@ -360,7 +360,7 @@ public class Generation {
      */
     public Map<Cell, Integer> getEnergyStates() {
         return cellEnergyStates;
-}
+    }
         
     
 
@@ -383,7 +383,7 @@ public class Generation {
      */
     public Map<Cell, CellMood> getMoodStates() {
         return cellMoodStates;
-}
+    }
 
     /**
      * Injects the persistent map of cell aliveness states loaded by Hibernate.
@@ -407,7 +407,6 @@ public class Generation {
             cellMoodStates.put(cell, cell.getMood());
         }
     }
-
 }
 
 

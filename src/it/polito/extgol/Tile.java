@@ -210,6 +210,5 @@ public class Tile implements Interactable {
             other.setLifePoints(other.getLifePoints() + this.lifePointModifier);
         }
     }
-
 }
 

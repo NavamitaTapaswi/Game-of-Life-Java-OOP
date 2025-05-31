@@ -69,80 +69,80 @@ public class StudentAddedTest {
 
     @Test
     public void testR3FamineRemovesOneLifePoint() {
-    assumeBranch("R3");
+        assumeBranch("R3");
 
-    // Inizializza 4 celle vive
-    Generation.createInitial(game, board,
-        List.of(new Coord(1,1), new Coord(1,2), new Coord(2,1), new Coord(2,2))
-    );
+        // Inizializza 4 celle vive
+        Generation.createInitial(game, board,
+            List.of(new Coord(1,1), new Coord(1,2), new Coord(2,1), new Coord(2,2))
+        );
 
-    // Applica FAMINE alla generazione 0 e evolve
-    Game result = facade.run(game, 1, Map.of(0, EventType.FAMINE));
-    Generation gen1 = result.getGenerations().get(1);
+        // Applica FAMINE alla generazione 0 e evolve
+        Game result = facade.run(game, 1, Map.of(0, EventType.FAMINE));
+        Generation gen1 = result.getGenerations().get(1);
 
-    // Preleva una cella viva e controlla i lifePoints
-    Cell sample = facade.getAliveCells(gen1).get(new Coord(1,1));
-    int lp = gen1.getEnergyStates().get(sample);
-    
-    // +1 per sopravvivenza, -1 per FAMINE → totale 0
-    assertEquals("Survival gives +1, but FAMINE removes -1 lifePoint", 0, lp);
+        // Preleva una cella viva e controlla i lifePoints
+        Cell sample = facade.getAliveCells(gen1).get(new Coord(1,1));
+        int lp = gen1.getEnergyStates().get(sample);
+        
+        // +1 per sopravvivenza, -1 per FAMINE → totale 0
+        assertEquals("Survival gives +1, but FAMINE removes -1 lifePoint", 0, lp);
     }
 
     //test for R3 respawn behavior
 
     @Test
     public void testRespawnResetsLifePoints() {
-    assumeBranch("R3");
-    Generation.createInitial(game, board,
-        List.of(new Coord(0,1), new Coord(1,0), new Coord(1,2))  // 3 vicini vivi
-    );
-    
-    Game result = facade.run(game, 1, Map.of());
-    Generation gen1 = result.getGenerations().get(1);
+        assumeBranch("R3");
+        Generation.createInitial(game, board,
+            List.of(new Coord(0,1), new Coord(1,0), new Coord(1,2))  // 3 vicini vivi
+        );
+        
+        Game result = facade.run(game, 1, Map.of());
+        Generation gen1 = result.getGenerations().get(1);
 
-    Cell respawned = facade.getAliveCells(gen1).get(new Coord(1,1));
-    assertNotNull("Cell should respawn", respawned);
-    assertTrue(respawned.isAlive());
-    assertEquals("LifePoints should reset to 0 on respawn", 0, gen1.getEnergyStates().get(respawned).intValue());
-}
+        Cell respawned = facade.getAliveCells(gen1).get(new Coord(1,1));
+        assertNotNull("Cell should respawn", respawned);
+        assertTrue(respawned.isAlive());
+        assertEquals("LifePoints should reset to 0 on respawn", 0, gen1.getEnergyStates().get(respawned).intValue());
+    }
 
     // Test for R3 survival behavior
 
     @Test
     public void testSurvivalGainsLifePoint() {
-    assumeBranch("R3");
-    Generation.createInitial(game, board,
-        List.of(new Coord(1,1), new Coord(1,2), new Coord(2,1))  // centro con 2 vicini
-    );
+        assumeBranch("R3");
+        Generation.createInitial(game, board,
+            List.of(new Coord(1,1), new Coord(1,2), new Coord(2,1))  // centro con 2 vicini
+        );
 
-    Cell c = board.getTile(new Coord(1,1)).getCell();
-    c.setLifePoints(1);
+        Cell c = board.getTile(new Coord(1,1)).getCell();
+        c.setLifePoints(1);
 
-    Game result = facade.run(game, 1, Map.of());
-    Generation gen1 = result.getGenerations().get(1);
+        Game result = facade.run(game, 1, Map.of());
+        Generation gen1 = result.getGenerations().get(1);
 
-    Cell survived = facade.getAliveCells(gen1).get(new Coord(1,1));
-    assertNotNull("Cell should survive", survived);
-    assertEquals("Survival should give +1 lifePoint", 2, gen1.getEnergyStates().get(survived).intValue());
-}
+        Cell survived = facade.getAliveCells(gen1).get(new Coord(1,1));
+        assertNotNull("Cell should survive", survived);
+        assertEquals("Survival should give +1 lifePoint", 2, gen1.getEnergyStates().get(survived).intValue());
+    }
 
     //test for R3 death behavior
 
     @Test
     public void testDeathLosesLifePoint() {
-    assumeBranch("R3");
-    Generation.createInitial(game, board,
-        List.of(new Coord(1,1), new Coord(1,2))  // solo 1 vicino
-    );
+        assumeBranch("R3");
+        Generation.createInitial(game, board,
+            List.of(new Coord(1,1), new Coord(1,2))  // solo 1 vicino
+        );
 
-    Cell c = board.getTile(new Coord(1,1)).getCell();
-    c.setLifePoints(3); // alto, per vedere decremento
+        Cell c = board.getTile(new Coord(1,1)).getCell();
+        c.setLifePoints(3); // alto, per vedere decremento
 
-    Game result = facade.run(game, 1, Map.of());
-    Generation gen1 = result.getGenerations().get(1);
+        Game result = facade.run(game, 1, Map.of());
+        Generation gen1 = result.getGenerations().get(1);
 
-    Cell died = board.getTile(new Coord(1,1)).getCell();
-    assertFalse( "Cell should die from underpopulation", died.isAlive());
-    assertEquals("Death should reduce lifePoints by 1", 2, gen1.getEnergyStates().get(died).intValue());
+        Cell died = board.getTile(new Coord(1,1)).getCell();
+        assertFalse( "Cell should die from underpopulation", died.isAlive());
+        assertEquals("Death should reduce lifePoints by 1", 2, gen1.getEnergyStates().get(died).intValue());
     }
 }

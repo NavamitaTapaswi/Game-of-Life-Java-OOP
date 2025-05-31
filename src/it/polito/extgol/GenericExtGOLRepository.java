@@ -152,11 +152,7 @@ public class GenericExtGOLRepository<E, I> {
         }
     }
 
-    protected EntityManager getEntityManager() {
-    return JPAUtil.getEntityManager();
-}
-
     public E load(I id) {
-    throw new UnsupportedOperationException("load not implemented");
-}
+        throw new UnsupportedOperationException("load not implemented");
+    }
 }

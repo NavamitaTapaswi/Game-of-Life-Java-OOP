@@ -55,6 +55,7 @@ public class ExtendedGameOfLife {
                 throw new IllegalStateException("Missing cell on tile " + tile);
             }
 
+            tile.interact(c);
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
 

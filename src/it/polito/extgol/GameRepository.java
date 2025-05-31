@@ -3,10 +3,24 @@ package it.polito.extgol;
 import java.util.HashMap;
 import java.util.Map;
 
+import jakarta.persistence.EntityManager;
+
 public class GameRepository extends GenericExtGOLRepository<Game, Long> {
 
     public GameRepository() {
         super(Game.class);
+    }
+
+    public Game load(Long id) {
+        
+        EntityManager em = JPAUtil.getEntityManager();
+        Game game = em.find(Game.class, id);
+    
+        // Force loading of lazy fields
+        game.getBoard().getTiles().size(); // ensure board and tiles are loaded
+        game.getGenerations().size();      // ensure generations are loaded
+
+        return game;
     }
 
     /**

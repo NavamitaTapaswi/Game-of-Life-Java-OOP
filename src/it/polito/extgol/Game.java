@@ -323,14 +323,14 @@ public class Game {
      */
     public void setMoods(CellMood mood, List<Coord> coordinates) {
         for (Coord coord : coordinates) {
-        Tile tile = board.getTile(coord);  
-        if (tile == null) continue;
+            Tile tile = board.getTile(coord);  
+            if (tile == null) continue;
 
-        Cell cell = tile.getCell();
-        if (cell != null && cell.isAlive()) {
-            cell.setMood(mood);
+            Cell cell = tile.getCell();
+            if (cell != null && cell.isAlive()) {
+                cell.setMood(mood);
+            }
         }
-    }
     }
 
     /**
@@ -340,9 +340,9 @@ public class Game {
      * @return a mutable Map from generation step to EventType
      */
     public Map<Integer, EventType> getEventMapInternal() {
-       if (eventMap == null) {
-        eventMap = new GameRepository().loadEvents(this);
-    }
+        if (eventMap == null) {
+            eventMap = new GameRepository().loadEvents(this);
+        }
         return eventMap;
     }
 
