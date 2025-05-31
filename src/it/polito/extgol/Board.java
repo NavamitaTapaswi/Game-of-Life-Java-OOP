@@ -353,4 +353,12 @@ public class Board {
         // TODO: iterate generations in range and compute energyStatistics for each
         return null;
     }
+    
+    public int getWidth() {
+        return this.width;
+    }
+
+    public int getHeight() {
+        return this.height;
+    }
 }
