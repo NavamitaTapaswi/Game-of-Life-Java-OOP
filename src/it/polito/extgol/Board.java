@@ -1,5 +1,6 @@
 package it.polito.extgol;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
@@ -307,11 +308,25 @@ public class Board {
     public Cell getHighestEnergyCell(Generation gen) {
         Cell maxCell = null;
 
+        Set<Cell> aliveCells = gen.getAliveCells();
+
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                Cell currentCell = gen.getBoard().getTile(new Coord(x, y)).getCell();
+                // Get current coordinate and tile in the coordinate
+                Coord coordinate = new Coord(x, y);
+                Tile tile = gen.getBoard().getTile(coordinate);
 
-                if (currentCell.isAlive() && (maxCell == null || gen.getEnergyStates().get(currentCell) > gen.getEnergyStates().get(maxCell))) {
+                // Skip missing tiles or null cells
+                if (tile == null || tile.getCell() == null) continue;
+
+                // Get the current cell
+                Cell currentCell = tile.getCell();
+
+                // Only consider alive cells
+                if (!aliveCells.contains(currentCell)) continue;
+
+                // Compare energy and set new maximum if needed
+                if ((maxCell == null || gen.getEnergyStates().get(currentCell) > gen.getEnergyStates().get(maxCell))) {
                     maxCell = currentCell;
                 }
             }
@@ -348,12 +363,19 @@ public class Board {
      * @return a Map from CellType to the count of alive cells of that type
      */
     public Map<CellType, Integer> countCellsByType(Generation gen) {
-        // Map<CellType, Integer> counts = gen.getAliveCells().stream()
-        //                                                    .collect(Collectors.groupingBy(
-        //                                                                 Cell::getCellType()), 
-        //                                                                 Collectors.counting()
-        //                                                            );
-        return null;
+        Map<CellType, Integer> counts = gen.getAliveCells()
+                                           .stream()
+                                           .collect(
+                                                Collectors.groupingBy(
+                                                    Cell::getType, 
+                                                    Collectors.collectingAndThen(
+                                                        Collectors.counting(), 
+                                                        Long::intValue
+                                                    )
+                                                )
+                                            );
+        
+        return counts;
     }
 
     /**
@@ -367,7 +389,7 @@ public class Board {
         List<Cell> topEnergyCells = gen.getEnergyStates()
                                        .entrySet()
                                        .stream()
-                                       .sorted((e1, e2) -> { return e2.getValue() - e1.getValue(); })
+                                       .sorted(Comparator.comparingInt(Map.Entry<Cell, Integer>::getValue).reversed())
                                        .map((e) -> { return e.getKey(); })
                                        .limit(n)
                                        .collect(Collectors.toList());
@@ -403,17 +425,12 @@ public class Board {
      * @return an IntSummaryStatistics with aggregated lifePoints metrics
      */
     public IntSummaryStatistics energyStatistics(Generation gen) {
-        Set<Cell> aliveCells = gen.getAliveCells();
-        List<Integer> aliveCellsLifePoints = new LinkedList<>();
-        for (Cell cell : aliveCells) {
-            int cellEnergyState = gen.getEnergyStates().get(cell);
-            aliveCellsLifePoints.add(cellEnergyState);
-        }
-
-        IntSummaryStatistics statistics = aliveCellsLifePoints.stream()
-                                                              .collect(IntSummaryStatistics::new,
-                                                                       IntSummaryStatistics::accept,
-                                                                       IntSummaryStatistics::combine);
+        IntSummaryStatistics statistics = gen.getAliveCells()
+                                             .stream()
+                                             .map((cell) -> { return gen.getEnergyStates().get(cell); })
+                                             .collect(IntSummaryStatistics::new,
+                                                      IntSummaryStatistics::accept,
+                                                      IntSummaryStatistics::combine);
 
         return statistics;
     }
@@ -426,13 +443,13 @@ public class Board {
      * @return a Map from generation step index to its IntSummaryStatistics
      */
     public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        Map<Integer, IntSummaryStatistics> statistices = new HashMap<>();
+        Map<Integer, IntSummaryStatistics> statistics = new HashMap<>();
         for (int i = fromStep; i <= toStep; i++) {
             IntSummaryStatistics currentGenerationStatistics = this.energyStatistics(this.game.getGenerations().get(i));
-            statistices.put(i, currentGenerationStatistics);
+            statistics.put(i, currentGenerationStatistics);
         }
         
-        return statistices;
+        return statistics;
     }
 
 }

@@ -52,6 +52,10 @@ public class Cell implements Evolvable, Interactable {
     @Column(name = "lifepoints", nullable = false)
     protected Integer lifepoints = 0;
 
+    /** Persisted cell type (BASIC, HIGHLANDER, LONER, SOCIAL) */
+    @Column(name = "cell_type", nullable = false)
+    protected CellType cellType = CellType.BASIC;
+
     /** Reference to the parent board (read-only). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "board_id", nullable = false, updatable = false)
@@ -311,4 +315,7 @@ public class Cell implements Evolvable, Interactable {
         return null;
     }
 
+    public CellType getType() {
+        return this.cellType;
+    }
 }
