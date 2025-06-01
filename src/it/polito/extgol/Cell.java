@@ -396,7 +396,4 @@ public class Cell implements Evolvable, Interactable {
         this.markForVampireConversion = mark;
     }
 
-    public CellType getType() {
-        return this.cellType;
-    }
 }
