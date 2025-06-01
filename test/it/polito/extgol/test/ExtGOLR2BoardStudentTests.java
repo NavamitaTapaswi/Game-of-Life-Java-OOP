@@ -14,8 +14,6 @@ import it.polito.extgol.ExtendedGameOfLife;
 import it.polito.extgol.Game;
 import it.polito.extgol.Generation;
 import it.polito.extgol.JPAUtil;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import static it.polito.extgol.test.TestBranchUtils.assumeBranch;
 
 public class ExtGOLR2BoardStudentTests {
@@ -36,25 +34,10 @@ public class ExtGOLR2BoardStudentTests {
      */
     @Before
     public void setUp() {
-        clearDatabase();
+        TestDatabaseUtil.clearDatabase();
         facade = new ExtendedGameOfLife();
         game  = Game.createExtended("TestGame", 6, 6);
         board = game.getBoard();
-    }
-
-    private void clearDatabase() {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        tx.begin();
-        for (String table : List.of("generation_state", "generation","board", "game", "tile")) {
-            try {
-                em.createNativeQuery("DELETE FROM " + table).executeUpdate();
-            } catch (Exception e) {
-                System.out.println(table +" does not exist!");
-            }
-        }
-        tx.commit();
-        em.close();
     }
 
     // R2 Board Extended Behaviors
@@ -92,7 +75,7 @@ public class ExtGOLR2BoardStudentTests {
         Game result = facade.run(game, 1);
         Generation next = result.getGenerations().get(1);
         Cell highest = board.getHighestEnergyCell(next);
-        // TODO ask what is expected output in this case (same distance)
+        // TODO make sure that this is the expected output in this case (same distance)
         assertEquals("Highest energy should be at (2,1) but was at "+highest.getCoordinates().getX() +", "+highest.getCoordinates().getY(), new Coord(2,1), highest.getCoordinates());
     }
 
