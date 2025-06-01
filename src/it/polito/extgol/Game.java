@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -263,7 +264,15 @@ public class Game {
      * @param coordinates the list of cell coordinates to update
      */
     public void setMoods(CellMood mood, List<Coord> coordinates) {
-        // TODO: implement moods assignment for specified coordinates
+        Objects.requireNonNull(mood, "Mood cannot be null");
+        Objects.requireNonNull(coordinates, "Coordinates cannot be null");
+        
+        for (Coord coord : coordinates) {
+            Tile tile = board.getTile(coord);
+            if (tile != null && tile.getCell() != null) {
+                tile.getCell().setMood(mood);
+            }
+        }
     }
 
     /**
