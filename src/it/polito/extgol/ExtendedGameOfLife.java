@@ -47,7 +47,32 @@ public class ExtendedGameOfLife {
                 "Generation must have associated Board and Game!");
         }
 
-        // Step 1: Compute next state for each cell based only on current generation state
+        for (int y = 0; y < board.getHeight(); y++) {
+            for (int x = 0; x < board.getWidth(); x++) {
+                Tile tile = board.getTile(new Coord(x, y));
+
+                Cell c = tile.getCell();
+                if (c.isAlive()) {
+                    for (Tile neighbor : tile.getNeighbors()) {
+                        Cell neighborCell = neighbor.getCell();
+                        if (neighborCell.isAlive()) {
+                            c.interact(neighborCell);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Step 1: Handle vampire conversions
+        for (Tile tile : board.getTiles()) {
+            Cell c = tile.getCell();
+            if (c.getMarkForVampireConversion()) {
+                c.setMood(CellMood.VAMPIRE);
+                c.setMarkForVampireConversion(false);
+            }
+        }
+
+        // Step 2: Compute next state for each cell based only on current generation state
         Map<Cell, Boolean> nextStates = new HashMap<>();
         for (Tile tile : board.getTiles()) {
             Cell c = tile.getCell();
@@ -55,17 +80,18 @@ public class ExtendedGameOfLife {
                 throw new IllegalStateException("Missing cell on tile " + tile);
             }
 
-            tile.interact(c);
+            tile.interact(c);  // Make tile interact with it's cell
+
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
 
             nextStates.put(c, nextState);
         }
 
-        // Step 2: Instantiate the next Generation based on current
+        // Step 3: Instantiate the next Generation based on current
         Generation nextGen = Generation.createNextGeneration(current);
 
-        // Step 3: Apply all computed states simultaneously to avoid intermediate inconsistencies
+        // Step 4: Apply all computed states simultaneously to avoid intermediate inconsistencies
         for (Map.Entry<Cell, Boolean> e : nextStates.entrySet()) {
             Cell c = e.getKey();
             boolean currentAlive = c.isAlive();
@@ -73,11 +99,11 @@ public class ExtendedGameOfLife {
 
             applyLifePointRules(c, currentAlive, nextAlive);
 
-            c.setAlive(e.getValue());
+            c.setAlive(nextAlive);
             c.addGeneration(nextGen);  // register cell with new generation
         }
 
-        // Step 4: Persist snapshot of the next generation state
+        // Step 5: Persist snapshot of the next generation state
         nextGen.snapCells();
 
         return nextGen;

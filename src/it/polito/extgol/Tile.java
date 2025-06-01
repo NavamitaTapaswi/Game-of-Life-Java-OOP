@@ -65,8 +65,7 @@ public class Tile implements Interactable {
     private Set<Tile> neighbors = new HashSet<Tile>();
 
     @Column(name = "lifepoint_modifier", nullable = false)
-    private Integer lifePointModifier = 0;
-
+    private int lifePointModifier = 0;
 
     /**
      * Default constructor required by JPA.
@@ -198,6 +197,17 @@ public class Tile implements Interactable {
      */
     public Integer getLifePointModifier() {
         return this.lifePointModifier;
+    }
+
+    public void setLifePointModifier(int lifePointModifier) {
+        this.lifePointModifier = lifePointModifier;
+    }
+
+    @Override
+    public void interact(Cell other) {
+        if (other != null && other.isAlive()) {
+            other.setLifePoints(other.getLifePoints() + this.lifePointModifier);
+        }
     }
 
     public void setLifePointModifier(int lifePointModifier) {

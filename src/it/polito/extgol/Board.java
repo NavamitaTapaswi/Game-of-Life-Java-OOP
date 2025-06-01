@@ -1,8 +1,10 @@
 package it.polito.extgol;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -237,7 +239,24 @@ public class Board {
         StringBuilder sb = new StringBuilder();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                sb.append(alive.contains(new Coord(x, y)) ? 'C' : '0');
+                char representation = '0';  // Default is the dead cell represantation (0)
+
+                if (alive.contains(new Coord(x, y))) {  // The cell in this coordinate is alive
+                    Cell aliveCell = generation.getBoard().getTile(new Coord(x, y)).getCell();
+
+                    // Decide on the correct representation:
+                    if (aliveCell instanceof Highlander) {
+                        representation = 'H';
+                    } else if (aliveCell instanceof Loner) {
+                        representation = 'L';
+                    } else if (aliveCell instanceof Social) {
+                        representation = 'S';
+                    } else {  // aliveCell is a regular cell
+                        representation = 'C';
+                    }
+                }
+
+                sb.append(representation);
             }
             // use height here so you don't append a newline after the last row
             if (y < height - 1) {
@@ -271,7 +290,10 @@ public class Board {
      * @return the count of alive cells in gen
      */
     public Integer countCells(Generation generation) {
-        // TODO: count and return the number of cells where isAlive == true
+        if (generation != null) {
+            return generation.getAliveCells().size();
+        }
+
         return -1;
     }
 
@@ -283,8 +305,33 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     public Cell getHighestEnergyCell(Generation gen) {
-        // TODO: locate and return the highest-energy cell per the spec
-        return null;
+        Cell maxCell = null;
+
+        Set<Cell> aliveCells = gen.getAliveCells();
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                // Get current coordinate and tile in the coordinate
+                Coord coordinate = new Coord(x, y);
+                Tile tile = gen.getBoard().getTile(coordinate);
+
+                // Skip missing tiles or null cells
+                if (tile == null || tile.getCell() == null) continue;
+
+                // Get the current cell
+                Cell currentCell = tile.getCell();
+
+                // Only consider alive cells
+                if (!aliveCells.contains(currentCell)) continue;
+
+                // Compare energy and set new maximum if needed
+                if ((maxCell == null || gen.getEnergyStates().get(currentCell) > gen.getEnergyStates().get(maxCell))) {
+                    maxCell = currentCell;
+                }
+            }
+        }
+
+        return maxCell;
     }
 
     /**
@@ -294,8 +341,18 @@ public class Board {
      * @return a Map from lifePoints value to the List of Cells having that energy
      */
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
-        // TODO: build and return grouping of alive cells by lifePoints
-        return null;
+        Map<Integer, List<Cell>> cellsByEnergyLevel = new HashMap<>();
+
+        for (Cell aliveCell : gen.getAliveCells()) {
+            int energyLevel = gen.getEnergyStates().get(aliveCell);
+
+            if (cellsByEnergyLevel.get(energyLevel) == null) {
+                cellsByEnergyLevel.put(energyLevel, new LinkedList<>());
+            }
+            cellsByEnergyLevel.get(energyLevel).add(aliveCell);
+        }
+
+        return cellsByEnergyLevel;
     }
 
     /**
@@ -305,8 +362,19 @@ public class Board {
      * @return a Map from CellType to the count of alive cells of that type
      */
     public Map<CellType, Integer> countCellsByType(Generation gen) {
-        // TODO: query or iterate to count alive cells by CellType
-        return null;
+        Map<CellType, Integer> counts = gen.getAliveCells()
+                                           .stream()
+                                           .collect(
+                                                Collectors.groupingBy(
+                                                    Cell::getType, 
+                                                    Collectors.collectingAndThen(
+                                                        Collectors.counting(), 
+                                                        Long::intValue
+                                                    )
+                                                )
+                                            );
+        
+        return counts;
     }
 
     /**
@@ -317,8 +385,15 @@ public class Board {
      * @return a List of the top n Cells by lifePoints, in descending order
      */
     public List<Cell> topEnergyCells(Generation gen, int n) {
-        // TODO: sort alive cells by lifePoints and return the first n
-        return null;
+        List<Cell> topEnergyCells = gen.getEnergyStates()
+                                       .entrySet()
+                                       .stream()
+                                       .sorted(Comparator.comparingInt(Map.Entry<Cell, Integer>::getValue).reversed())
+                                       .map((e) -> { return e.getKey(); })
+                                       .limit(n)
+                                       .collect(Collectors.toList());
+
+        return topEnergyCells;
     }
 
     /**
@@ -328,8 +403,18 @@ public class Board {
      * @return a Map from neighbor count to the List of Cells having that many alive neighbors
      */
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
-        // TODO: group alive cells based on countAliveNeighbors()
-        return null;
+        Map<Integer, List<Cell>> cellsByAliveNeighborCount = new HashMap<>();
+
+        for (Cell aliveCell : gen.getAliveCells()) {
+            int aliveNeighborCount = gen.getCellAliveNeighborsCount(aliveCell);
+
+            if (cellsByAliveNeighborCount.get(aliveNeighborCount) == null) {
+                cellsByAliveNeighborCount.put(aliveNeighborCount, new LinkedList<>());
+            }
+            cellsByAliveNeighborCount.get(aliveNeighborCount).add(aliveCell);
+        }
+
+        return cellsByAliveNeighborCount;
     }
 
     /**
@@ -339,8 +424,14 @@ public class Board {
      * @return an IntSummaryStatistics with aggregated lifePoints metrics
      */
     public IntSummaryStatistics energyStatistics(Generation gen) {
-        // TODO: collect lifePoints of all alive cells into an IntSummaryStatistics
-        return null;
+        IntSummaryStatistics statistics = gen.getAliveCells()
+                                             .stream()
+                                             .map((cell) -> { return gen.getEnergyStates().get(cell); })
+                                             .collect(IntSummaryStatistics::new,
+                                                      IntSummaryStatistics::accept,
+                                                      IntSummaryStatistics::combine);
+
+        return statistics;
     }
 
     /**
@@ -351,7 +442,20 @@ public class Board {
      * @return a Map from generation step index to its IntSummaryStatistics
      */
     public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        // TODO: iterate generations in range and compute energyStatistics for each
-        return null;
+        Map<Integer, IntSummaryStatistics> statistics = new HashMap<>();
+        for (int i = fromStep; i <= toStep; i++) {
+            IntSummaryStatistics currentGenerationStatistics = this.energyStatistics(this.game.getGenerations().get(i));
+            statistics.put(i, currentGenerationStatistics);
+        }
+        
+        return statistics;
+    }
+    
+    public int getWidth() {
+        return this.width;
+    }
+
+    public int getHeight() {
+        return this.height;
     }
 }
