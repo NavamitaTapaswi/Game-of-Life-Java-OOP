@@ -14,12 +14,10 @@ import org.junit.Test;
 
 import it.polito.extgol.Board;
 import it.polito.extgol.Cell;
-import it.polito.extgol.CellMood;
 import it.polito.extgol.Coord;
 import it.polito.extgol.EventType;
 import it.polito.extgol.ExtendedGameOfLife;
 import it.polito.extgol.Game;
-import it.polito.extgol.GameRepository;
 import it.polito.extgol.Generation;
 import it.polito.extgol.JPAUtil;
 import jakarta.persistence.EntityManager;
