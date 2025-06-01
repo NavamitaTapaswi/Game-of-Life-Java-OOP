@@ -75,7 +75,7 @@ public class Game {
 
 
     //additional (R3)
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "game_events", joinColumns = @JoinColumn(name = "game_id"))
     @MapKeyColumn(name = "generation_index")
     @Column(name = "event_type")
@@ -341,9 +341,6 @@ public class Game {
      * @return a mutable Map from generation step to EventType
      */
     public Map<Integer, EventType> getEventMapInternal() {
-        if (eventMap == null) {
-            eventMap = new GameRepository().loadEvents(this);
-        }
         return eventMap;
     }
 

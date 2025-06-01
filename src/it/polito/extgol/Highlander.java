@@ -11,7 +11,7 @@ import jakarta.persistence.DiscriminatorValue;
 @DiscriminatorValue("HIGHLANDER")
 public class Highlander extends Cell {
     
-    @Column(name = "death_generation_count", nullable = false)
+    @Column(name = "death_generation_count", nullable = true)
     private int deathGenerationCount = 0;
 
     public Highlander() {

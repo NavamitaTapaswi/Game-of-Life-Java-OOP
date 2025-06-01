@@ -19,6 +19,7 @@ public class GameRepository extends GenericExtGOLRepository<Game, Long> {
         // Force loading of lazy fields
         game.getBoard().getTiles().size(); // ensure board and tiles are loaded
         game.getGenerations().size();      // ensure generations are loaded
+        game.getEventMapInternal().size(); // ensure eventMap is loaded
 
         em.close();
         
@@ -33,13 +34,7 @@ public class GameRepository extends GenericExtGOLRepository<Game, Long> {
      * @return a Map from generation index to EventType
      */
     public Map<Integer, EventType> loadEvents(Game game) {
-        Map<Integer, EventType> eventMap = new HashMap<>();
-        for (Generation g : game.getGenerations()) {
-            EventType event = g.getEventType();
-            if (event != null) {
-                eventMap.put(g.getStep(), event);
-            }
-        }
-        return eventMap;
+        game = load(game.getId()); // Ensure the game is loaded
+        return game.getEventMapInternal();
     }
 }
