@@ -1,0 +1,82 @@
+package it.polito.extgol.test;
+
+import java.util.List;
+
+import org.junit.AfterClass;
+import static org.junit.Assert.assertEquals;
+import org.junit.Before;
+import org.junit.Test;
+
+import it.polito.extgol.Board;
+import it.polito.extgol.Cell;
+import it.polito.extgol.Coord;
+import it.polito.extgol.ExtendedGameOfLife;
+import it.polito.extgol.Game;
+import it.polito.extgol.Generation;
+import it.polito.extgol.JPAUtil;
+import static it.polito.extgol.test.TestBranchUtils.assumeBranch;
+
+public class ExtGOLR2BoardStudentTests {
+    private ExtendedGameOfLife facade;
+    private Game game;
+    private Board board;
+
+    /**
+     * Close JPA after all tests.
+     */
+    @AfterClass
+    public static void closeDB() {
+        JPAUtil.close();
+    }
+
+    /**
+     * Prepare a clean database and new game before each test.
+     */
+    @Before
+    public void setUp() {
+        TestDatabaseUtil.clearDatabase();
+        facade = new ExtendedGameOfLife();
+        game  = Game.createExtended("TestGame", 6, 6);
+        board = game.getBoard();
+    }
+
+    // R2 Board Extended Behaviors
+
+    @Test
+    public void testR2GetHighestEnergyCellWithEqualValues() {
+        // Test added by Ran Hamdi (student)
+        assumeBranch("R2");
+        Generation.createInitial(game, board,List.of(
+            new Coord(1, 1),
+            new Coord(2, 1),
+            new Coord(1, 2),
+            new Coord(2, 2)
+        ));
+        Board.setInteractableTile(game.getBoard(), new Coord(2,2), 4);
+        Board.setInteractableTile(game.getBoard(), new Coord(2,1), 4);
+        Game result = facade.run(game, 1);
+        Generation next = result.getGenerations().get(1);
+        Cell highest = board.getHighestEnergyCell(next);
+        assertEquals("Highest energy should be at (2,1) but was at "+highest.getCoordinates().getX() +", "+highest.getCoordinates().getY(), new Coord(2,1), highest.getCoordinates());
+    }
+
+    @Test
+    public void testR2GetHighestEnergyCellWithEqualValuesAndDistance() {
+        // Test added by Ran Hamdi (student)
+        assumeBranch("R2");
+        Generation.createInitial(game, board,List.of(
+            new Coord(1, 1),
+            new Coord(2, 1),
+            new Coord(1, 2),
+            new Coord(2, 2)
+        ));
+        Board.setInteractableTile(game.getBoard(), new Coord(1,2), 4);
+        Board.setInteractableTile(game.getBoard(), new Coord(2,1), 4);
+        Game result = facade.run(game, 1);
+        Generation next = result.getGenerations().get(1);
+        Cell highest = board.getHighestEnergyCell(next);
+        // TODO make sure that this is the expected output in this case (same distance)
+        assertEquals("Highest energy should be at (2,1) but was at "+highest.getCoordinates().getX() +", "+highest.getCoordinates().getY(), new Coord(2,1), highest.getCoordinates());
+    }
+
+}

@@ -11,6 +11,8 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,7 +22,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.Transient;
 
 
 /**
@@ -71,9 +72,31 @@ public class Generation {
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
-    @Transient
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "generation_energy", joinColumns = {
+            // This maps generation_energy.generation_id → generation.id
+            @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+            // These map generation_energy.game_id → generation.game_id
+            // generation_energy.board_id → generation.board_id
+            @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+            @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+    })
+    @MapKeyJoinColumn(name = "cell_id")
+    @Column(name = "energy", nullable = false)
     private Map<Cell, Integer> cellEnergyStates = new HashMap<>();
-    @Transient
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "generation_mood", joinColumns = {
+            // This maps generation_mood.generation_id → generation.id
+            @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+            // These map generation_mood.game_id → generation.game_id
+            // generation_mood.board_id → generation.board_id
+            @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+            @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+    })
+    @MapKeyJoinColumn(name = "cell_id")
+    @Column(name = "mood", nullable = false)
+    @Enumerated(EnumType.STRING)
     private Map<Cell, CellMood> cellMoodStates = new HashMap<>();
 
     /**
@@ -205,7 +228,7 @@ public class Generation {
             cellAlivenessStates.put(cell, cell.isAlive());
         }
 
-        updateCellsState();
+        updateCellsState();  // Update cell energy and mood states as well while snapping
 
         return Map.copyOf(cellAlivenessStates);
     }
@@ -355,7 +378,6 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        // TODO: create energy states getter
         return cellEnergyStates;
     }
 
@@ -378,7 +400,6 @@ public class Generation {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        // TODO: create mood states getter
         return cellMoodStates;
     }
 
@@ -390,6 +411,22 @@ public class Generation {
      */
     public void setCellAlivenessStates(Map<Cell, Boolean> cellAlivenessStates) {
         this.cellAlivenessStates = cellAlivenessStates;
+    }
+
+
+    // --------- STUDENT ADDED METHODS
+
+    public int getCellAliveNeighborsCount(Cell cell) {
+        Objects.requireNonNull(cell, "cell can't be null");
+
+        int count = 0;
+        Tile cellTile = getBoard().getTile(cell.getCoordinates());
+
+        for (Tile t : cellTile.getNeighbors()) {
+            if (t.getCell() != null && getAliveCells().contains(t.getCell()))
+                count++;
+        }
+        return count;
     }
 
     private void updateCellsState() {

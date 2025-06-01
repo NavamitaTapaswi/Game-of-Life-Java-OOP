@@ -75,7 +75,8 @@ public class ExtendedGameOfLife {
                 throw new IllegalStateException("Missing cell on tile " + tile);
             }
 
-            tile.interact(c);
+            tile.interact(c);  // Make tile interact with it's cell
+
             int aliveNeighbors = c.countAliveNeighbors();
             boolean nextState = c.evolve(aliveNeighbors);
 
@@ -92,7 +93,8 @@ public class ExtendedGameOfLife {
             boolean nextAlive = e.getValue();
 
             applyLifePointRules(c, currentAlive, nextAlive);
-            c.setAlive(e.getValue());
+
+            c.setAlive(nextAlive);
             c.addGeneration(nextGen);  // register cell with new generation
         }
 
