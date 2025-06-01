@@ -451,5 +451,12 @@ public class Board {
         
         return statistics;
     }
+    
+    public int getWidth() {
+        return this.width;
+    }
 
+    public int getHeight() {
+        return this.height;
+    }
 }

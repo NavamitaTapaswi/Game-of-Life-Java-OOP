@@ -22,6 +22,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Transient;
+
 
 /**
  * Entity representing a generation within a Game of Life simulation.
@@ -326,8 +328,48 @@ public class Generation {
      * @throws ExtendedGameOfLifeException if game, board, or cellTypesMap is null
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
-        // TODO: create specialized factory
-        return null;
+        Objects.requireNonNull(game, "Game cannot be null");
+        Objects.requireNonNull(board, "Board cannot be null");
+        Objects.requireNonNull(cellTypesMap, "cellTypesMap cannot be null");
+
+
+        game.clearGenerations();
+        Generation init = new Generation(game, board, 0);
+
+        for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+            Coord coord = entry.getKey();
+            CellType type = entry.getValue();
+
+            Tile tile = board.getTile(coord);
+            if (tile == null || tile.getCell() == null) {
+                throw new IllegalStateException("Missing tile or cell at coordinate: " + coord);
+            }
+
+            // Create the correct type of cell:
+            Cell newCell = tile.getCell();
+            switch (type) {
+                case HIGHLANDER:
+                    newCell = new Highlander(tile.getCoordinates(), tile, board, game);
+                    break;
+                case LONER:
+                    newCell = new Loner(tile.getCoordinates(), tile, board, game);
+                    break;
+                case SOCIAL:
+                    newCell = new Social(tile.getCoordinates(), tile, board, game);
+                    break;
+                default:  // BASIC
+                    newCell = new Cell(tile.getCoordinates(), tile, board, game);
+                    break;
+            }
+            newCell.setAlive(true);
+
+            // Set the new cell in the tile
+            tile.setCell(newCell);
+        }
+
+        init.snapCells();
+        game.addGeneration(init, 0);
+        return init;
     }
 
     /**

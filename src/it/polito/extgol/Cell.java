@@ -6,12 +6,16 @@ import java.util.List;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
@@ -28,6 +32,8 @@ import jakarta.persistence.Transient;
  * and Interactable to model cell–cell energy exchanges.
  */
 @Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING)
 public class Cell implements Evolvable, Interactable {
 
     @Id
@@ -56,6 +62,10 @@ public class Cell implements Evolvable, Interactable {
     @Column(name = "cell_type", nullable = false)
     protected CellType cellType = CellType.BASIC;
 
+    /** Persisted cell mood (NAIVE, VAMPIRE, HEALER) */
+    @Column(name = "cell_mood", nullable = false)
+    protected CellMood cellMood = CellMood.NAIVE;
+
     /** Reference to the parent board (read-only). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "board_id", nullable = false, updatable = false)
@@ -73,6 +83,10 @@ public class Cell implements Evolvable, Interactable {
     /** Back-reference: Tile owns the foreign key mapping. */
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
+
+    /** Mark for vampire conversion in next generation */
+    @Column(name = "mark_for_vampire_conversion", nullable = false)
+    protected Boolean markForVampireConversion = false;
 
     /** Default constructor for JPA compliance. */
     public Cell() {
@@ -105,7 +119,7 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Applies the classic Conway’s Game of Life rules to calculate the cell’s next
+     * Applies the classic Conway's Game of Life rules to calculate the cell's next
      * alive/dead state.
      *
      * Rules:
@@ -153,7 +167,7 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Counts the number of live cells adjacent to this cell’s tile.
+     * Counts the number of live cells adjacent to this cell's tile.
      *
      * Iterates over all neighboring tiles and increments the count for each
      * tile that hosts an alive Cell.
@@ -284,7 +298,34 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public void interact(Cell otherCell) {
-        // TODO Auto-generated method stub
+        if (otherCell == null || !this.isAlive || !otherCell.isAlive || otherCell == this) {
+            return;
+        }
+
+        // Handle Vampire interactions
+        if (this.cellMood == CellMood.VAMPIRE) {
+            if (otherCell.cellMood == CellMood.HEALER) {
+                // Vampire absorbs 1 lifePoint from Healer
+                otherCell.lifepoints--;
+                this.lifepoints++;
+            } else if (otherCell.cellMood == CellMood.NAIVE && otherCell.lifepoints >= 0) {
+                // Vampire absorbs 1 lifePoint from Naive
+                otherCell.lifepoints--;
+                this.lifepoints++;
+                // Mark for conversion in next generation
+                otherCell.markForVampireConversion = true;
+            }
+        }
+        // Handle Healer interactions
+        else if (this.cellMood == CellMood.HEALER) {
+            if (otherCell.cellMood == CellMood.NAIVE) {
+                otherCell.lifepoints++;
+            } else if (otherCell.cellMood == CellMood.VAMPIRE) {
+                // Healer loses 1 lifePoint when interacting with Vampire
+                this.lifepoints--;
+                otherCell.lifepoints++;
+            }
+        }
     }
 
     /**
@@ -293,7 +334,31 @@ public class Cell implements Evolvable, Interactable {
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
     public void setType(CellType t) {
-        // TODO Auto-generated method stub
+        // According to issues on GitLab shouldn't be used but implemented just in case 
+        Cell newCell = this;
+        switch (t) {
+            case HIGHLANDER:
+                newCell = new Highlander(cellCoord, tile, board, game);
+                break;
+            case LONER:
+                newCell = new Loner(cellCoord, tile, board, game);
+                break;
+            case SOCIAL:
+                newCell = new Social(cellCoord, tile, board, game);
+                break;
+            default:  // BASIC
+                newCell = new Cell(cellCoord, tile, board, game);
+                break;
+        }
+
+        // Copy all fields to the new type of cell
+        newCell.cellMood = this.cellMood;
+        newCell.generations = this.generations;
+        newCell.isAlive = this.isAlive;
+        newCell.lifepoints = this.lifepoints;
+
+        // Set the new cell in place of the old cell
+        this.tile.setCell(newCell);
     }
 
     /**
@@ -302,17 +367,33 @@ public class Cell implements Evolvable, Interactable {
      * @param mood the CellMood to assign (NAIVE, HEALER, or VAMPIRE)
      */
     public void setMood(CellMood mood) {
-        // TODO Auto-generated method stub
+        this.cellMood = mood;
     }
 
     /**
      * Retrieves the current mood of this cell.
      *
-     * @return the CellMood representing the cell’s interaction style
+     * @return the CellMood representing the cell's interaction style
      */
     public CellMood getMood() {
-        // TODO Auto-generated method stub
-        return null;
+        return this.cellMood;
+    }
+
+    /**
+     * Retrieves the current type of this cell.
+     *
+     * @return the CellType representing the cell's behavior type
+     */
+    public CellType getType() {
+        return this.cellType;
+    }
+
+    public boolean getMarkForVampireConversion(){
+        return this.markForVampireConversion;
+    }
+
+    public void setMarkForVampireConversion(boolean mark){
+        this.markForVampireConversion = mark;
     }
 
     public CellType getType() {
