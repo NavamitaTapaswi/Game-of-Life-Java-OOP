@@ -20,6 +20,8 @@ public class GameRepository extends GenericExtGOLRepository<Game, Long> {
         game.getBoard().getTiles().size(); // ensure board and tiles are loaded
         game.getGenerations().size();      // ensure generations are loaded
 
+        em.close();
+        
         return game;
     }
 
