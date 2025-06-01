@@ -151,4 +151,8 @@ public class GenericExtGOLRepository<E, I> {
             em.close();
         }
     }
+
+    public E load(I id) {
+        throw new UnsupportedOperationException("load not implemented");
+    }
 }

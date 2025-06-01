@@ -148,11 +148,10 @@ public class Cell implements Evolvable, Interactable {
         else if (!this.isAlive && aliveNeighbors == 3) {
             willLive = true;
         }
-        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
-        // remains true
-
         return willLive;
-    }
+        
+}
+    
 
     /**
      * Retrieves all tiles adjacent to this cell's tile.
@@ -181,6 +180,7 @@ public class Cell implements Evolvable, Interactable {
                 count++;
         }
         return count;
+
     }
 
     /**
@@ -328,6 +328,7 @@ public class Cell implements Evolvable, Interactable {
         }
     }
 
+
     /**
      * Assigns a specific cell type to this cell, influencing its behavior.
      *
@@ -395,5 +396,4 @@ public class Cell implements Evolvable, Interactable {
     public void setMarkForVampireConversion(boolean mark){
         this.markForVampireConversion = mark;
     }
-
 }

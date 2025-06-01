@@ -7,13 +7,16 @@ import java.util.Map;
 import java.util.Objects;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderColumn;
@@ -70,6 +73,14 @@ public class Game {
     @OrderColumn(name = "generation_index")
     private List<Generation> generations = new ArrayList<>();
 
+
+    //additional (R3)
+    @ElementCollection
+    @CollectionTable(name = "game_events", joinColumns = @JoinColumn(name = "game_id"))
+    @MapKeyColumn(name = "generation_index")
+    @Column(name = "event_type")
+    private Map<Integer, EventType> eventMap = new HashMap<>();
+
     /**
      * Default constructor for JPA.
      */
@@ -117,7 +128,7 @@ public class Game {
         Board board = new Board(width, height, game);
         game.setBoard(board);
         Generation.createInitial(game, board);
-        
+
         return game;
     }
 
@@ -241,9 +252,56 @@ public class Game {
      * @param event the EventType to apply
      * @param cell  the Cell instance to which the event should be applied
      */
-    public void unrollEvent(EventType event, Cell cell) {
-        // TODO: implement event application logic
+    public void unrollEvent(EventType event, Cell cell) throws ExtendedGameOfLifeException {
+    
+    
+        for (Tile tile : board.getTiles()) {
+            Cell c = tile.getCell();
+            if (c == null) continue; // skip empty tiles
+
+
+            switch (event) {
+                case CATACLYSM:
+                    c.setLifePoints(0);
+                    break;
+
+                case FAMINE:
+                    c.setLifePoints(c.getLifePoints() - 1);
+                    break;
+
+                case BLOOM:
+                    c.setLifePoints(c.getLifePoints() + 2);
+                    break;
+
+                case BLOOD_MOON:
+
+                    // check if the cell is alive and a VAMPIRE
+                    if (c.isAlive() && c.getMood() == CellMood.VAMPIRE) {
+                        for (Tile neighborTile : tile.getNeighbors()) {
+                            Cell neighbor = neighborTile.getCell();
+                            if (neighbor != null && neighbor.isAlive() && neighbor.getMood() == CellMood.HEALER) {
+                                neighbor.setMood(CellMood.VAMPIRE);
+                            }
+                        }
+                    }
+                    break;
+
+                case SANCTUARY:
+
+                    // HEALER +1 LP, VAMPIRE → NAIVE 
+                    if (c.getMood() == CellMood.HEALER) {
+                        c.setLifePoints(c.getLifePoints() + 1);
+                    } else if (c.getMood() == CellMood.VAMPIRE) {
+                        c.setMood(CellMood.NAIVE);
+                    }
+                    break;
+
+                default:
+                    throw new ExtendedGameOfLifeException("Unsupported event: " + event);
+            }
+        }
     }
+    
 
     /**
      * Sets the given mood for all cells at the specified coordinates.
@@ -253,8 +311,9 @@ public class Game {
      * @param targetCoordinates the list of coordinates of cells to update
      */
     public void setMood(CellMood mood, List<Coord> targetCoordinates) {
-        // TODO: implement mood assignment for specified cells
     }
+
+    
 
     /**
      * Assigns a common mood to multiple cells in one operation.
@@ -282,8 +341,10 @@ public class Game {
      * @return a mutable Map from generation step to EventType
      */
     public Map<Integer, EventType> getEventMapInternal() {
-        // TODO: return the actual event schedule map
-        return new HashMap<>();
+        if (eventMap == null) {
+            eventMap = new GameRepository().loadEvents(this);
+        }
+        return eventMap;
     }
 
     /**
@@ -293,10 +354,9 @@ public class Game {
      * from the database, then returns it as an immutable map.
      *
      * @param game the detached Game instance whose events should be reloaded
-     * @return an immutable Map from generation step to EventType
+     * @return an immutable Map from generation step to EventType ...
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
-        // TODO: implement repository loading
-        return null; 
+         return new GameRepository().loadEvents(game);
     }
 }
