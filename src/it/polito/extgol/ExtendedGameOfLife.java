@@ -99,7 +99,7 @@ public class ExtendedGameOfLife {
 
             applyLifePointRules(c, currentAlive, nextAlive);
 
-            c.setAlive(nextAlive);
+            c.setAlive(nextAlive && c.getLifePoints() >= 0); 
             c.addGeneration(nextGen);  // register cell with new generation
         }
 

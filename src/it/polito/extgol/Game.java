@@ -257,7 +257,7 @@ public class Game {
     
         for (Tile tile : board.getTiles()) {
             Cell c = tile.getCell();
-            if (c == null) continue; // skip empty tiles
+            if (c == null || !c.isAlive()) continue; // skip empty tiles and dead cells
 
 
             switch (event) {
